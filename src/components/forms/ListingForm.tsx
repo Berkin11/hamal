@@ -3,6 +3,7 @@ import { useFormKey } from "@/components/useFormKey";
 import { useActionState, useState } from "react";
 import { Field, FormAlert } from "@/components/Field";
 import { SubmitButton } from "@/components/SubmitButton";
+import { resizeInputImages } from "@/components/resizeImages";
 import { CATEGORIES, CITIES, MAX_IMAGES, PRICE_TYPES } from "@/lib/constants";
 import type { FormState } from "@/app/actions/types";
 
@@ -23,6 +24,9 @@ export function ListingForm({ type, action, initial = {}, existingImages = [], h
   const [priceType, setPriceType] = useState(v.priceType ?? "DAILY");
   const [desc, setDesc] = useState(v.description ?? "");
   const [fileCount, setFileCount] = useState(0);
+  const [fileBytes, setFileBytes] = useState(0);
+  const [resizing, setResizing] = useState(false);
+  const tooBig = fileBytes > 4_000_000;
   const [removed, setRemoved] = useState<Set<string>>(new Set());
   const remaining = existingImages.length - removed.size;
   const isJob = type === "JOB";
@@ -157,9 +161,17 @@ export function ListingForm({ type, action, initial = {}, existingImages = [], h
         <Field label={`Fotoğraf ekle (en fazla ${MAX_IMAGES - remaining} adet daha, her biri en çok 5 MB)`} htmlFor="images" error={f.images}
           hint="JPG, PNG, WEBP veya HEIC. Konum bilgisi gibi üst veriler otomatik silinir.">
           <input id="images" name="images" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple
-            onChange={(e) => setFileCount(e.target.files?.length ?? 0)} {...inv("images")} />
+            onChange={async (e) => {
+              const input = e.currentTarget;
+              setFileCount(input.files?.length ?? 0);
+              setResizing(true);
+              setFileBytes(await resizeInputImages(input));
+              setResizing(false);
+            }} {...inv("images")} />
         </Field>
         {fileCount > MAX_IMAGES - remaining && <p className="err small">En fazla {MAX_IMAGES - remaining} fotoğraf seçebilirsiniz.</p>}
+        {resizing && <p className="small muted">Fotoğraflar hazırlanıyor…</p>}
+        {tooBig && !resizing && <p className="err small">Seçilen fotoğrafların toplam boyutu çok büyük (en fazla 4 MB). Daha az fotoğraf seçin.</p>}
       </div>
 
       <div className="formsec">
@@ -174,7 +186,7 @@ export function ListingForm({ type, action, initial = {}, existingImages = [], h
       </div>
 
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", borderTop: "1px solid var(--line-2)", paddingTop: 16 }}>
-        <SubmitButton pendingText="Kaydediliyor…" disabled={fileCount > MAX_IMAGES - remaining}>{submitLabel}</SubmitButton>
+        <SubmitButton pendingText="Kaydediliyor…" disabled={fileCount > MAX_IMAGES - remaining || resizing || tooBig}>{submitLabel}</SubmitButton>
       </div>
     </form>
   );

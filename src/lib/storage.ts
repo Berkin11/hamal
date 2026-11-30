@@ -2,6 +2,7 @@ import "server-only";
 import path from "node:path";
 import { mkdir, writeFile, unlink, readFile } from "node:fs/promises";
 import { AwsClient } from "aws4fetch";
+import { put as blobPut, del as blobDel } from "@vercel/blob";
 import sharp from "sharp";
 import { randomToken } from "./crypto";
 import { MAX_IMAGE_BYTES } from "./constants";
@@ -23,13 +24,22 @@ const s3 =
       }
     : null;
 
+// Vercel Blob (Vercel'de proje ile bağlanınca BLOB_READ_WRITE_TOKEN otomatik gelir)
+const blobToken = !s3 ? process.env.BLOB_READ_WRITE_TOKEN : undefined;
+const blobBase = blobToken
+  ? (process.env.BLOB_PUBLIC_URL ||
+      `https://${(blobToken.split("_")[3] ?? "").toLowerCase()}.public.blob.vercel-storage.com`).replace(/\/$/, "")
+  : null;
+
 function uploadDir() {
   return path.resolve(process.env.UPLOAD_DIR || "./uploads");
 }
 
 export function imageUrl(key: string, thumb = false): string {
   const file = `${key}${thumb ? "_t" : ""}.webp`;
-  return s3 ? `${s3.publicUrl}/${file}` : `/api/img/${file}`;
+  if (s3) return `${s3.publicUrl}/${file}`;
+  if (blobBase) return `${blobBase}/i/${file}`;
+  return `/api/img/${file}`;
 }
 
 export function imageOrigin(): string | null {
@@ -42,6 +52,13 @@ export function imageOrigin(): string | null {
 }
 
 async function put(file: string, data: Buffer) {
+  if (blobToken) {
+    const res = await blobPut(`i/${file}`, data, {
+      access: "public", token: blobToken, contentType: "image/webp", addRandomSuffix: false, cacheControlMaxAge: 31536000,
+    });
+    if (!res.url.startsWith(`${blobBase}/`)) console.error(`[blob] Beklenmeyen URL: ${res.url} — BLOB_PUBLIC_URL ayarlayın.`);
+    return;
+  }
   if (s3) {
     const res = await s3.client.fetch(`${s3.base}/${file}`, {
       method: "PUT",
@@ -57,6 +74,10 @@ async function put(file: string, data: Buffer) {
 }
 
 async function remove(file: string) {
+  if (blobToken) {
+    await blobDel(`${blobBase}/i/${file}`, { token: blobToken }).catch(() => {});
+    return;
+  }
   if (s3) {
     await s3.client.fetch(`${s3.base}/${file}`, { method: "DELETE" }).catch(() => {});
     return;

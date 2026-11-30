@@ -16,6 +16,8 @@ export function middleware(req: NextRequest) {
     } catch {}
   }
 
+  if (process.env.BLOB_READ_WRITE_TOKEN && !pub) imgExtra += " https://*.public.blob.vercel-storage.com";
+
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,

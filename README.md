@@ -62,6 +62,7 @@ Kayıt doğrulaması için SMTP gerekir. Örn. [Resend](https://resend.com), Bre
 `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` değişkenlerini girin. Gönderen alan adınız için SPF/DKIM ayarlayın, yoksa mailler spama düşer.
 
 ### 3. Fotoğraf depolama
+- **Vercel Blob (en kolay):** Vercel'de projeye bir Blob store bağlayın; `BLOB_READ_WRITE_TOKEN` otomatik eklenir, başka ayar gerekmez. Fotoğraflar tarayıcıda küçültülerek yüklenir (Vercel'in 4,5 MB istek sınırı için).
 - **Vercel / sunucusuz:** disk kalıcı değildir → S3 uyumlu depolama **zorunlu** (Cloudflare R2 önerilir, çıkış ücreti yok). `S3_*` değişkenlerini doldurun, bucket'ı herkese açık okunur yapın ve `S3_PUBLIC_URL`'e o adresi yazın.
 - **VPS:** `UPLOAD_DIR` kalıcı bir klasör olsun (yedekleyin).
 
@@ -89,3 +90,6 @@ npm run make-admin -- eposta@adresiniz.com
 - `/gizlilik` sayfasındaki KVKK metni **taslaktır**; kendi bilgilerinizle güncelleyip bir hukukçuya kontrol ettirin.
 - Yayındaki veritabanında `db:seed` çalıştırmayın.
 - HTTPS zorunludur (oturum çerezi `Secure`).
+
+### Supabase kullanıyorsanız
+Tabloları `public` şemasına koymayın: Supabase o şemayı anonim API ile dışarı açar. Ayrı bir şema ve kullanıcı oluşturup `DATABASE_URL`'e `?schema=hamal` ekleyin (Session pooler adresi, kullanıcı adı `rol.proje-ref` biçiminde).
