@@ -6,16 +6,21 @@ function appUrl() {
   return (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 }
 
+// Kopyala-yapıştırda araya karışan boşlukları temizle
+const env = (k: string) => (process.env[k] ?? "").trim();
+
 let transporter: ReturnType<typeof nodemailer.createTransport> | null = null;
 function getTransport() {
-  if (!process.env.SMTP_HOST) return null;
+  const host = env("SMTP_HOST");
+  if (!host) return null;
   if (!transporter) {
-    const port = Number(process.env.SMTP_PORT ?? 465);
+    const port = Number(env("SMTP_PORT") || 465);
+    const user = env("SMTP_USER");
     transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
+      host,
       port,
       secure: port === 465,
-      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+      auth: user ? { user, pass: env("SMTP_PASS") } : undefined,
     });
   }
   return transporter;
@@ -32,7 +37,8 @@ async function send(to: string, subject: string, text: string, html: string) {
     console.warn(`[mail] SMTP_HOST ayarlı değil. "${subject}" e-postası gönderilemedi (${to}).\n${text}`);
     return;
   }
-  await t.sendMail({ from: process.env.MAIL_FROM ?? `${SITE_NAME} <no-reply@localhost>`, to, subject, text, html });
+  console.log(`[mail] "${subject}" gönderiliyor`);
+  await t.sendMail({ from: env("MAIL_FROM") || `${SITE_NAME} <no-reply@localhost>`, to, subject, text, html });
 }
 
 function layout(title: string, body: string, ctaText: string, ctaUrl: string) {
