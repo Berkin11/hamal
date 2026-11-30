@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 export function SubmitButton({
@@ -14,16 +15,24 @@ export function SubmitButton({
 
 export function ConfirmSubmit({ children, message, className }: { children: React.ReactNode; message: string; className?: string }) {
   const { pending } = useFormStatus();
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 5000);
+    return () => clearTimeout(t);
+  }, [armed]);
+  if (!armed) {
+    return (
+      // Ayrı key: React aynı DOM düğümünü "submit"e çevirirse tarayıcı bu tıklamayı gönderim sayar
+      <button key="arm" type="button" className={className ?? "btn btn-sm btn-danger"} onClick={() => setArmed(true)}>
+        {children}
+      </button>
+    );
+  }
   return (
-    <button
-      type="submit"
-      className={className ?? "btn btn-sm btn-danger"}
-      disabled={pending}
-      onClick={(e) => {
-        if (!window.confirm(message)) e.preventDefault();
-      }}
-    >
-      {children}
+    <button key="confirm" type="submit" className="btn btn-sm btn-danger" style={{ background: "var(--danger)", color: "#fff" }}
+      disabled={pending} title={message} aria-label={message}>
+      {pending ? "Siliniyor…" : "Emin misiniz? Evet, sil"}
     </button>
   );
 }

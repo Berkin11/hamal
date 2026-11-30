@@ -60,10 +60,13 @@ export function PasswordForm() {
 export function DeleteAccountForm() {
   const [state, action] = useActionState(deleteAccountAction, undefined);
   return (
-    <form action={action} className="box-b" style={{ display: "grid", gap: 12 }}
-      onSubmit={(e) => { if (!confirm("Hesabınız, tüm ilanlarınız ve mesajlarınız kalıcı olarak silinecek. Emin misiniz?")) e.preventDefault(); }}>
+    <form action={action} className="box-b" style={{ display: "grid", gap: 12 }}>
       <FormAlert state={state} />
       <p style={{ margin: 0 }} className="small">Hesabınızı sildiğinizde tüm ilanlarınız, fotoğraflarınız, mesajlarınız ve değerlendirmeleriniz kalıcı olarak silinir.</p>
+      <label className="check">
+        <input type="checkbox" name="confirm" required />
+        <span>Hesabımın ve tüm verilerimin kalıcı olarak silineceğini anlıyorum.</span>
+      </label>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <label htmlFor="del-pw" className="sr-only">Şifreniz</label>
         <input id="del-pw" name="password" type="password" className="input" style={{ maxWidth: 260 }} placeholder="Onay için şifreniz" autoComplete="current-password" required maxLength={128} />

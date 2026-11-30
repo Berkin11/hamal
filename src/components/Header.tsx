@@ -34,7 +34,7 @@ export async function Header() {
             {user ? (
               <>
                 <Link href="/mesajlar">Mesajlar<UnreadBadge initial={unread} /></Link>
-                <Link href="/hesabim/ilanlarim" className="hide-sm">Hesabım</Link>
+                <Link href="/hesabim/ilanlarim">Hesabım</Link>
                 {user.isAdmin && <Link href="/admin" className="hide-sm">Yönetim</Link>}
                 <form action={logoutAction}>
                   <button type="submit" className="linkbtn hide-sm">Çıkış</button>

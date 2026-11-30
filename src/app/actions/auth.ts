@@ -201,6 +201,7 @@ export async function updateProfileAction(_: FormState, fd: FormData): Promise<F
 
 export async function deleteAccountAction(_: FormState, fd: FormData): Promise<FormState> {
   const me = await requireUser();
+  if (fd.get("confirm") !== "on") return { error: "Silme işlemini onaylamak için kutucuğu işaretleyin." };
   if (!(await rateLimit(`delacc:${me.id}`, 5, 900))) return { error: "Çok fazla deneme." };
   const user = await db.user.findUniqueOrThrow({ where: { id: me.id } });
   if (!(await verifyPassword(String(fd.get("password") ?? ""), user.passwordHash))) {
