@@ -1,0 +1,91 @@
+import "server-only";
+import type { Prisma } from "@prisma/client";
+import { z } from "zod";
+import { db } from "./db";
+import { CATEGORY_SLUGS, CITIES, PAGE_SIZE, TYPE_PARAM } from "./constants";
+
+export const listingCardSelect = {
+  id: true, type: true, title: true, category: true, city: true, district: true,
+  priceType: true, price: true, createdAt: true, workersNeeded: true, hasVehicle: true, status: true,
+  images: { select: { key: true }, orderBy: { position: "asc" }, take: 1 },
+} satisfies Prisma.ListingSelect;
+
+export type ListingCard = Prisma.ListingGetPayload<{ select: typeof listingCardSelect }>;
+
+/** Herkese açık (yayında + sahibi engelli değil) ilan koşulu */
+export const publicListing: Prisma.ListingWhereInput = { status: "ACTIVE", owner: { bannedAt: null } };
+
+const optStr = (max: number) => z.string().max(max).optional().catch(undefined);
+const optNum = z.coerce.number().int().min(0).max(1_000_000).optional().catch(undefined);
+
+export const searchParamsSchema = z.object({
+  tip: z.enum(["is", "hamal"]).optional().catch(undefined),
+  kategori: z.enum(CATEGORY_SLUGS).optional().catch(undefined),
+  il: z.enum(CITIES).optional().catch(undefined),
+  ilce: optStr(40),
+  q: optStr(80),
+  min: optNum,
+  max: optNum,
+  ucret: z.enum(["HOURLY", "DAILY", "PER_JOB", "NEGOTIABLE"]).optional().catch(undefined),
+  sirala: z.enum(["yeni", "eski", "ucuz", "pahali"]).optional().catch(undefined),
+  sayfa: z.coerce.number().int().min(1).max(500).optional().catch(undefined),
+});
+export type SearchQuery = z.infer<typeof searchParamsSchema>;
+
+export function parseSearch(raw: Record<string, string | string[] | undefined>): SearchQuery {
+  const flat: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const s = Array.isArray(v) ? v[0] : v;
+    if (s != null && s !== "") flat[k] = s;
+  }
+  return searchParamsSchema.parse(flat);
+}
+
+export async function searchListings(q: SearchQuery) {
+  const and: Prisma.ListingWhereInput[] = [publicListing];
+  if (q.tip) and.push({ type: TYPE_PARAM[q.tip] });
+  if (q.kategori) and.push({ category: q.kategori });
+  if (q.il) and.push({ city: q.il });
+  if (q.ilce) and.push({ district: { contains: q.ilce.trim(), mode: "insensitive" } });
+  if (q.ucret) and.push({ priceType: q.ucret });
+  if (q.min != null) and.push({ price: { gte: q.min } });
+  if (q.max != null) and.push({ price: { lte: q.max } });
+  if (q.q?.trim()) {
+    const term = q.q.trim();
+    const or: Prisma.ListingWhereInput[] = [
+      { title: { contains: term, mode: "insensitive" } },
+      { description: { contains: term, mode: "insensitive" } },
+      { district: { contains: term, mode: "insensitive" } },
+      { city: { contains: term, mode: "insensitive" } },
+    ];
+    const asId = term.replace(/^#/, "");
+    if (/^\d{1,9}$/.test(asId)) or.push({ id: Number(asId) });
+    and.push({ OR: or });
+  }
+  const where: Prisma.ListingWhereInput = { AND: and };
+  const orderBy: Prisma.ListingOrderByWithRelationInput[] =
+    q.sirala === "eski" ? [{ createdAt: "asc" }]
+    : q.sirala === "ucuz" ? [{ price: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }]
+    : q.sirala === "pahali" ? [{ price: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }]
+    : [{ createdAt: "desc" }];
+  const page = q.sayfa ?? 1;
+  const [total, items] = await Promise.all([
+    db.listing.count({ where }),
+    db.listing.findMany({ where, orderBy, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE, select: listingCardSelect }),
+  ]);
+  return { total, items, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+}
+
+export function searchHref(q: SearchQuery, patch: Partial<Record<keyof SearchQuery, string | number | undefined>>) {
+  const p = new URLSearchParams();
+  const merged = { ...q, ...patch } as Record<string, unknown>;
+  if (!("sayfa" in patch)) delete merged.sayfa;
+  for (const [k, v] of Object.entries(merged)) if (v != null && v !== "") p.set(k, String(v));
+  const s = p.toString();
+  return s ? `/ilanlar?${s}` : "/ilanlar";
+}
+
+export async function userRating(userId: string) {
+  const agg = await db.review.aggregate({ where: { revieweeId: userId }, _avg: { rating: true }, _count: true });
+  return { avg: agg._avg.rating, count: agg._count };
+}
