@@ -2,21 +2,38 @@ import "server-only";
 import { db } from "./db";
 
 /**
- * İki kullanıcı birbirini yalnızca karşılıklı mesajlaştılarsa değerlendirebilir.
- * (Sahte puanlamayı zorlaştırır.)
+ * Değerlendirme yalnızca TAMAMLANMIŞ bir iş üzerinden yapılabilir.
+ * İki kullanıcı arasında, bu kullanıcının henüz değerlendirmediği en son tamamlanmış işi döner.
  */
-export async function canReview(meId: string, otherId: string): Promise<boolean> {
-  if (meId === otherId) return false;
-  const conv = await db.conversation.findFirst({
+export async function pendingReviewJob(meId: string, otherId: string) {
+  if (meId === otherId) return null;
+  return db.engagement.findFirst({
     where: {
+      status: "COMPLETED",
       OR: [
-        { starterId: meId, ownerId: otherId },
-        { starterId: otherId, ownerId: meId },
+        { employerId: meId, workerId: otherId },
+        { employerId: otherId, workerId: meId },
       ],
-      AND: [{ messages: { some: { senderId: meId } } }, { messages: { some: { senderId: otherId } } }],
+      reviews: { none: { reviewerId: meId } },
     },
-    select: { id: true },
+    orderBy: { completedAt: "desc" },
+    select: { id: true, listing: { select: { id: true, title: true } } },
   });
-  return !!conv;
 }
 
+/** Profil istatistikleri: puan ortalaması ve tamamlanan iş sayıları */
+export async function userStats(userId: string) {
+  const [agg, asWorker, asEmployer] = await Promise.all([
+    db.review.aggregate({ where: { revieweeId: userId }, _avg: { rating: true }, _count: true }),
+    db.engagement.count({ where: { workerId: userId, status: "COMPLETED" } }),
+    db.engagement.count({ where: { employerId: userId, status: "COMPLETED" } }),
+  ]);
+  return { avg: agg._avg.rating, count: agg._count, completedAsWorker: asWorker, completedAsEmployer: asEmployer };
+}
+
+/** Bir ilan ve karşı taraf için işveren / usta rollerini belirler */
+export function partiesFor(listing: { type: "JOB" | "SERVICE"; ownerId: string }, counterpartId: string) {
+  return listing.type === "JOB"
+    ? { employerId: listing.ownerId, workerId: counterpartId }
+    : { employerId: counterpartId, workerId: listing.ownerId };
+}

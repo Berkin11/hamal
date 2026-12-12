@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
-import { ROLE_LABEL } from "@/lib/constants";
 import { formatShortDate } from "@/lib/format";
 import { adminSetUserBan } from "@/app/actions/admin";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -29,7 +28,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
             {users.map((u) => (
               <tr key={u.id}>
                 <td><Link href={`/kullanici/${u.id}`}>{u.name}</Link><div className="small muted">{u.email} · {u._count.listings} ilan</div></td>
-                <td className="hide-sm">{ROLE_LABEL[u.role]}{u.isAdmin && " · Yönetici"}</td>
+                <td className="hide-sm">{u.isCompany ? (u.companyVerifiedAt ? "Firma ✓" : "Firma") : "Bireysel"}{u.isAdmin && " · Yönetici"}</td>
                 <td className="hide-sm">{formatShortDate(u.createdAt)}</td>
                 <td>{u.bannedAt ? <span className="tag tag-danger">Engelli</span> : u.emailVerifiedAt ? <span className="tag tag-svc">Aktif</span> : <span className="tag tag-muted">Doğrulanmadı</span>}</td>
                 <td>

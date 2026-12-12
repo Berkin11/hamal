@@ -20,7 +20,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const yn = (v: boolean | null) => (v === true ? "yes" : v === false ? "no" : "");
   const initial = {
     title: l.title, description: l.description, category: l.category, city: l.city, district: s(l.district),
-    priceType: l.priceType, price: s(l.price), showPhone: l.showPhone ? "on" : "",
+    priceType: l.priceType, price: s(l.price), showPhone: l.showPhone ? "on" : "", acceptsOffers: l.acceptsOffers ? "on" : "",
     workDate: l.workDate ? l.workDate.toISOString().slice(0, 10) : "", workersNeeded: s(l.workersNeeded), floor: s(l.floor),
     hasElevator: yn(l.hasElevator), experience: s(l.experience), hasVehicle: yn(l.hasVehicle), availability: s(l.availability),
   };

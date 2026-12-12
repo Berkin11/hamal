@@ -1,6 +1,7 @@
 // Geliştirme için örnek veri. YAYINDAKİ veritabanında çalıştırmayın.
 import { PrismaClient, type PriceType } from "@prisma/client";
 import { randomBytes, scryptSync } from "node:crypto";
+import { coordsFor } from "../src/lib/locations";
 
 if (process.env.NODE_ENV === "production" && !process.argv.includes("--force")) {
   console.error("Seed üretim ortamında çalıştırılmaz.");
@@ -107,6 +108,10 @@ async function main() {
         price: rest.priceType === "NEGOTIABLE" ? null : rest.price ?? null,
         workDate: workDate != null ? new Date(Date.parse(new Date().toISOString().slice(0, 10) + "T00:00:00.000Z") + workDate * 86400_000) : null,
         createdAt: created,
+        expiresAt: new Date(+created + 30 * 86400_000),
+        lat: coordsFor(rest.city, rest.district)?.lat ?? null,
+        lng: coordsFor(rest.city, rest.district)?.lng ?? null,
+        acceptsOffers: rest.type === "JOB" && rest.category !== "ev-tasima" && !!(["boya-badana", "parke-dosama", "dusakabin"] as string[]).includes(rest.category),
         viewCount: Math.floor(Math.random() * 400),
       },
     });

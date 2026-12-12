@@ -3,7 +3,7 @@ import { ListingThumb } from "./ListingThumb";
 import { TypeTag } from "./TypeTag";
 import { categoryName } from "@/lib/constants";
 import { formatPrice, formatShortDate } from "@/lib/format";
-import type { ListingCard } from "@/lib/queries";
+import type { SearchItem as ListingCard } from "@/lib/queries";
 
 export function ListingTable({ items, showType = true }: { items: ListingCard[]; showType?: boolean }) {
   return (
@@ -32,9 +32,11 @@ export function ListingTable({ items, showType = true }: { items: ListingCard[];
                 <span>{categoryName(l.category)}</span>
                 {l.type === "JOB" && l.workersNeeded ? <span>· {l.workersNeeded} kişi</span> : null}
                 {l.type === "SERVICE" && l.hasVehicle ? <span>· Araçlı</span> : null}
+                {l.type === "JOB" && l.acceptsOffers ? <span className="tag tag-muted">Teklif alıyor</span> : null}
+                {l.distance != null && Number.isFinite(l.distance) ? <span>· ~{l.distance < 1 ? "1" : Math.round(l.distance)} km</span> : null}
               </div>
             </td>
-            <td className="c-price num">{formatPrice(l.priceType, l.price)}</td>
+            <td className="c-price num">{formatPrice(l.priceType, l.price, l.acceptsOffers)}</td>
             <td className="c-date">{formatShortDate(l.createdAt)}</td>
             <td className="c-loc">{l.city}{l.district ? <><br /><span className="muted">{l.district}</span></> : null}</td>
           </tr>
@@ -51,7 +53,7 @@ export function ListingTiles({ items }: { items: ListingCard[] }) {
         <Link key={l.id} href={`/ilan/${l.id}`} className="tile">
           <ListingThumb imageKey={l.images[0]?.key} alt="" label={categoryName(l.category)} />
           <span className="tile-t">{l.title}</span>
-          <span className="tile-p num">{formatPrice(l.priceType, l.price)}</span>
+          <span className="tile-p num">{formatPrice(l.priceType, l.price, l.acceptsOffers)}</span>
           <span className="tile-m">{l.city}{l.district ? ` / ${l.district}` : ""}</span>
         </Link>
       ))}

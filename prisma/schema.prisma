@@ -8,13 +8,13 @@ datasource db {
 }
 
 enum Role {
-  WORKER   // Hamal
+  WORKER // Hamal
   EMPLOYER // İşveren
 }
 
 enum ListingType {
   SERVICE // Hamal: "İş arıyorum / hizmet veriyorum"
-  JOB     // İşveren: "Hamal arıyorum"
+  JOB // İşveren: "Hamal arıyorum"
 }
 
 enum ListingStatus {
@@ -37,30 +37,43 @@ enum ReportStatus {
 }
 
 model User {
-  id              String    @id @default(cuid())
-  email           String    @unique
-  passwordHash    String
-  name            String
-  phone           String?
-  role            Role
-  city            String?
-  bio             String?
-  isAdmin         Boolean   @default(false)
-  emailVerifiedAt DateTime?
-  bannedAt        DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id                String    @id @default(cuid())
+  email             String    @unique
+  passwordHash      String
+  name              String
+  phone             String?
+  role              Role? // eski kayıtlar için; artık kullanılmıyor (herkes iki tür ilanı da verebilir)
+  city              String?
+  bio               String?
+  isAdmin           Boolean   @default(false)
+  emailVerifiedAt   DateTime?
+  bannedAt          DateTime?
+  // Firma hesabı
+  isCompany         Boolean   @default(false)
+  companyName       String?
+  taxNumber         String?
+  companyLogoKey    String?
+  teamSize          Int?
+  companyVerifiedAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   sessions        Session[]
   tokens          AuthToken[]
   listings        Listing[]
   favorites       Favorite[]
-  convAsStarter   Conversation[] @relation("starter")
-  convAsOwner     Conversation[] @relation("owner")
+  convAsStarter   Conversation[]     @relation("starter")
+  convAsOwner     Conversation[]     @relation("owner")
   messages        Message[]
-  reviewsGiven    Review[]  @relation("reviewer")
-  reviewsReceived Review[]  @relation("reviewee")
+  reviewsGiven    Review[]           @relation("reviewer")
+  reviewsReceived Review[]           @relation("reviewee")
   reports         Report[]
+  offers          Offer[]
+  jobsAsEmployer  Engagement[]       @relation("employer")
+  jobsAsWorker    Engagement[]       @relation("worker")
+  portfolio       PortfolioImage[]
+  savedSearches   SavedSearch[]
+  pushSubs        PushSubscription[]
 }
 
 model Session {
@@ -103,6 +116,11 @@ model Listing {
   priceType     PriceType
   price         Int?
   showPhone     Boolean       @default(false)
+  acceptsOffers Boolean       @default(false)
+  expiresAt     DateTime      @default(dbgenerated("((now() AT TIME ZONE 'utc'::text) + '30 days'::interval)"))
+  // İlçe merkezinin yaklaşık konumu ("yakınımdaki işler" için)
+  lat           Float?
+  lng           Float?
   // İşveren ilanı
   workDate      DateTime?
   workersNeeded Int?
@@ -113,16 +131,20 @@ model Listing {
   hasVehicle    Boolean?
   availability  String?
 
-  viewCount     Int           @default(0)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  viewCount Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  owner         User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner         User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   images        ListingImage[]
   favorites     Favorite[]
   conversations Conversation[]
   reports       Report[]
+  offers        Offer[]
+  engagements   Engagement[]
 
+  @@index([status, expiresAt])
+  @@index([lat, lng])
   @@index([status, type, createdAt])
   @@index([status, category])
   @@index([status, city])
@@ -130,11 +152,11 @@ model Listing {
 }
 
 model ListingImage {
-  id        String   @id @default(cuid())
+  id        String  @id @default(cuid())
   listingId Int
-  key       String   @unique
-  position  Int      @default(0)
-  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  key       String  @unique
+  position  Int     @default(0)
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
   @@index([listingId])
 }
@@ -182,17 +204,20 @@ model Message {
 }
 
 model Review {
-  id         String   @id @default(cuid())
-  reviewerId String
-  revieweeId String
-  rating     Int
-  comment    String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  reviewer   User     @relation("reviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
-  reviewee   User     @relation("reviewee", fields: [revieweeId], references: [id], onDelete: Cascade)
+  id           String      @id @default(cuid())
+  reviewerId   String
+  revieweeId   String
+  engagementId String?
+  rating       Int
+  comment      String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  reviewer     User        @relation("reviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+  reviewee     User        @relation("reviewee", fields: [revieweeId], references: [id], onDelete: Cascade)
+  engagement   Engagement? @relation(fields: [engagementId], references: [id], onDelete: Cascade)
 
-  @@unique([reviewerId, revieweeId])
+  @@unique([engagementId, reviewerId])
+  @@index([reviewerId])
   @@index([revieweeId])
 }
 
@@ -212,7 +237,98 @@ model Report {
 }
 
 model RateLimit {
-  key       String   @id
-  count     Int
-  resetAt   DateTime
+  key     String   @id
+  count   Int
+  resetAt DateTime
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+model Offer {
+  id         String      @id @default(cuid())
+  listingId  Int
+  workerId   String
+  price      Int
+  note       String?
+  status     OfferStatus @default(PENDING)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  listing    Listing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  worker     User        @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  engagement Engagement?
+
+  @@unique([listingId, workerId])
+  @@index([workerId])
+}
+
+enum EngagementStatus {
+  AGREED
+  COMPLETED
+  CANCELLED
+}
+
+/// İşveren ile usta/hamal arasındaki anlaşma (teklif kabulü ya da "anlaştık" ile oluşur)
+model Engagement {
+  id          String           @id @default(cuid())
+  listingId   Int
+  employerId  String
+  workerId    String
+  offerId     String?          @unique
+  price       Int?
+  status      EngagementStatus @default(AGREED)
+  createdAt   DateTime         @default(now())
+  completedAt DateTime?
+  listing     Listing          @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  employer    User             @relation("employer", fields: [employerId], references: [id], onDelete: Cascade)
+  worker      User             @relation("worker", fields: [workerId], references: [id], onDelete: Cascade)
+  offer       Offer?           @relation(fields: [offerId], references: [id], onDelete: SetNull)
+  reviews     Review[]
+
+  @@unique([listingId, employerId, workerId])
+  @@index([workerId, status])
+  @@index([employerId, status])
+}
+
+model PortfolioImage {
+  id        String   @id @default(cuid())
+  userId    String
+  key       String   @unique
+  caption   String?
+  kind      String   @default("normal") // normal | once | sonra
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model SavedSearch {
+  id            String   @id @default(cuid())
+  userId        String
+  name          String
+  query         String // arama parametreleri (URL query string)
+  emailEnabled  Boolean  @default(true)
+  pushEnabled   Boolean  @default(true)
+  lastEmailedAt DateTime @default(now())
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

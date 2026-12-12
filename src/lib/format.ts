@@ -2,7 +2,8 @@ import { PRICE_TYPES } from "./constants";
 
 const TZ = "Europe/Istanbul";
 
-export function formatPrice(priceType: keyof typeof PRICE_TYPES, price: number | null): string {
+export function formatPrice(priceType: keyof typeof PRICE_TYPES, price: number | null, acceptsOffers?: boolean): string {
+  if (price == null && acceptsOffers) return "Teklif usulü";
   if (priceType === "NEGOTIABLE" || price == null) return "Pazarlıklı";
   const n = new Intl.NumberFormat("tr-TR").format(price);
   const suffix = priceType === "HOURLY" ? " / saat" : priceType === "DAILY" ? " / gün" : " / iş";
@@ -44,4 +45,13 @@ export function maskPhone(p: string): string {
 export function prettyPhone(p: string): string {
   const d = p.replace(/\D/g, "").slice(-10);
   return `0 (${d.slice(0, 3)}) ${d.slice(3, 6)} ${d.slice(6, 8)} ${d.slice(8, 10)}`;
+}
+
+export function formatTL(n: number): string {
+  return `${new Intl.NumberFormat("tr-TR").format(n)} TL`;
+}
+
+/** İlan bitiş tarihine kalan gün (negatifse süresi dolmuş) */
+export function daysLeft(expiresAt: Date): number {
+  return Math.ceil((+expiresAt - Date.now()) / 86400_000);
 }

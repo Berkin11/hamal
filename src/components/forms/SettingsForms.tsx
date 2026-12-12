@@ -1,7 +1,8 @@
 "use client";
 import { useFormKey } from "@/components/useFormKey";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { updateProfileAction, changePasswordAction, deleteAccountAction } from "@/app/actions/auth";
+import { updateCompanyAction } from "@/app/actions/profile";
 import { Field, FormAlert } from "@/components/Field";
 import { SubmitButton } from "@/components/SubmitButton";
 import { CITIES } from "@/lib/constants";
@@ -72,6 +73,50 @@ export function DeleteAccountForm() {
         <input id="del-pw" name="password" type="password" className="input" style={{ maxWidth: 260 }} placeholder="Onay için şifreniz" autoComplete="current-password" required maxLength={128} />
         <SubmitButton className="btn btn-danger" pendingText="Siliniyor…">Hesabımı sil</SubmitButton>
       </div>
+    </form>
+  );
+}
+
+export function CompanyForm({ initial }: { initial: { isCompany: boolean; companyName: string; taxNumber: string; teamSize: string; verified: boolean; logoUrl: string | null } }) {
+  const [state, action] = useActionState(updateCompanyAction, undefined);
+  const formKey = useFormKey(state);
+  const v = state?.values;
+  const f = state?.fields ?? {};
+  const [on, setOn] = useState(v ? v.isCompany === "on" : initial.isCompany);
+  return (
+    <form key={formKey} action={action} className="box-b" style={{ display: "grid", gap: 14 }}>
+      <FormAlert state={state} />
+      <label className="check">
+        <input type="checkbox" name="isCompany" checked={on} onChange={(e) => setOn(e.target.checked)} />
+        <span><strong>Firma / işletme hesabıyım</strong> <span className="muted">— nakliye, tadilat, temizlik firmaları ve şahıs şirketleri</span></span>
+      </label>
+      {on && (
+        <>
+          <div className="form-grid">
+            <Field label="Firma adı" htmlFor="companyName" error={f.companyName} required>
+              <input id="companyName" name="companyName" className="input" maxLength={80} defaultValue={v?.companyName ?? initial.companyName} />
+            </Field>
+            <Field label="Ekip büyüklüğü (kişi)" htmlFor="teamSize" error={f.teamSize}>
+              <input id="teamSize" name="teamSize" type="number" min={1} max={10000} className="input num" defaultValue={v?.teamSize ?? initial.teamSize} />
+            </Field>
+            <Field label="Vergi no / T.C. kimlik no" htmlFor="taxNumber" error={f.taxNumber}
+              hint="Doğrulanmış firma rozeti için. Herkese açık gösterilmez, yalnızca yönetici görür.">
+              <input id="taxNumber" name="taxNumber" className="input num" inputMode="numeric" maxLength={11} defaultValue={v?.taxNumber ?? initial.taxNumber} />
+            </Field>
+            <Field label="Logo" htmlFor="logo" error={f.logo} hint="Kare görsel önerilir, en fazla 5 MB.">
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {initial.logoUrl && <img src={initial.logoUrl} alt="" className="logo-img" style={{ width: 40, height: 40 }} />}
+                <input id="logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp" />
+              </div>
+            </Field>
+          </div>
+          <p className="small" style={{ margin: 0 }}>
+            Durum: {initial.verified ? <span className="verified">✓ Doğrulanmış firma</span> : <span className="muted">Doğrulama bekliyor. Firma adı ve vergi numarası yönetici tarafından kontrol edilir.</span>}
+          </p>
+        </>
+      )}
+      <div><SubmitButton pendingText="Kaydediliyor…">Kaydet</SubmitButton></div>
     </form>
   );
 }

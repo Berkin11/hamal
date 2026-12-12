@@ -17,20 +17,9 @@ export function RegisterForm() {
     <form key={formKey} action={action} className="box-b" noValidate>
       <h1>Üye ol</h1>
       <FormAlert state={state} />
-      <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-        <legend className="req" style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Hesap türü</legend>
-        <div className="rolepick">
-          <label>
-            <input type="radio" name="role" value="WORKER" defaultChecked={v.role === "WORKER"} required />
-            <div className="card"><strong>Usta / Hamalım</strong><span>İş arıyorum. Hizmetimi (taşıma, boya, tadilat…) ilan edip iş ilanlarına başvuracağım.</span></div>
-          </label>
-          <label>
-            <input type="radio" name="role" value="EMPLOYER" defaultChecked={v.role === "EMPLOYER"} />
-            <div className="card"><strong>İşverenim</strong><span>Usta ya da hamal arıyorum. İş ilanı verip hizmet verenlerle iletişime geçeceğim.</span></div>
-          </label>
-        </div>
-        {f.role && <span className="err" role="alert" style={{ display: "block", marginTop: 6 }}>{f.role}</span>}
-      </fieldset>
+      <p className="small muted" style={{ margin: 0 }}>
+        Tek hesapla hem iş ilanı verip usta / hamal bulabilir, hem de hizmet ilanı verip iş bulabilirsiniz.
+      </p>
       <div className="form-grid">
         <Field label="Ad soyad / Firma adı" htmlFor="name" error={f.name} required className="full">
           <input id="name" name="name" className="input" autoComplete="name" maxLength={60} defaultValue={v.name} {...inv("name")} />

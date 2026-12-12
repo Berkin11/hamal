@@ -13,7 +13,7 @@ export function SubmitButton({
   );
 }
 
-export function ConfirmSubmit({ children, message, className }: { children: React.ReactNode; message: string; className?: string }) {
+export function ConfirmSubmit({ children, message, className, confirmLabel = "Emin misiniz? Evet, sil" }: { children: React.ReactNode; message: string; className?: string; confirmLabel?: string }) {
   const { pending } = useFormStatus();
   const [armed, setArmed] = useState(false);
   useEffect(() => {
@@ -32,7 +32,7 @@ export function ConfirmSubmit({ children, message, className }: { children: Reac
   return (
     <button key="confirm" type="submit" className="btn btn-sm btn-danger" style={{ background: "var(--danger)", color: "#fff" }}
       disabled={pending} title={message} aria-label={message}>
-      {pending ? "Siliniyor…" : "Emin misiniz? Evet, sil"}
+      {pending ? "…" : confirmLabel}
     </button>
   );
 }

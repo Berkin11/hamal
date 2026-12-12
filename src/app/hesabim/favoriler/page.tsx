@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { listingCardSelect } from "@/lib/queries";
+import { listingCardSelect, publicWhere } from "@/lib/queries";
 import { ListingTable } from "@/components/ListingTable";
 
 export const metadata = { title: "Favori ilanlarım" };
@@ -9,7 +9,7 @@ export const metadata = { title: "Favori ilanlarım" };
 export default async function Favorites() {
   const me = await requireUser();
   const favs = await db.favorite.findMany({
-    where: { userId: me.id, listing: { status: "ACTIVE", owner: { bannedAt: null } } },
+    where: { userId: me.id, listing: publicWhere() },
     orderBy: { createdAt: "desc" },
     take: 200,
     select: { listing: { select: listingCardSelect } },

@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { ListingThumb } from "@/components/ListingThumb";
 import { categoryName } from "@/lib/constants";
+import { displayName } from "@/lib/users";
 
 export const metadata = { title: "Mesajlarım" };
 
@@ -15,8 +16,8 @@ export default async function Inbox() {
     take: 200,
     include: {
       listing: { select: { id: true, title: true, category: true, images: { select: { key: true }, orderBy: { position: "asc" }, take: 1 } } },
-      starter: { select: { name: true } },
-      owner: { select: { name: true } },
+      starter: { select: { name: true, isCompany: true, companyName: true } },
+      owner: { select: { name: true, isCompany: true, companyName: true } },
       messages: { orderBy: { createdAt: "desc" }, take: 1, select: { body: true, senderId: true, createdAt: true } },
     },
   });
@@ -30,7 +31,7 @@ export default async function Inbox() {
         )}
         {convs.map((c) => {
           const iStarted = c.starterId === me.id;
-          const other = iStarted ? c.owner.name : c.starter.name;
+          const other = displayName(iStarted ? c.owner : c.starter);
           const last = c.messages[0];
           const readAt = iStarted ? c.starterReadAt : c.ownerReadAt;
           const unread = !!last && last.senderId !== me.id && (!readAt || last.createdAt > readAt);

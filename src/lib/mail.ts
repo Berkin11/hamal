@@ -97,3 +97,44 @@ export async function sendPasswordResetEmail(to: string, name: string, token: st
     ),
   );
 }
+
+export type DigestSection = {
+  name: string;
+  query: string;
+  items: { id: number; title: string; place: string; price: string }[];
+};
+
+export async function sendSavedSearchDigest(to: string, name: string, sections: DigestSection[]) {
+  const base = appUrl();
+  const total = sections.reduce((a, s) => a + s.items.length, 0);
+  const text =
+    `Merhaba ${name},\n\nKayıtlı aramalarınıza uyan ${total} yeni ilan var:\n\n` +
+    sections
+      .map((s) => `${s.name}\n` + s.items.map((i) => `- ${i.title} (${i.place}, ${i.price})\n  ${base}/ilan/${i.id}`).join("\n"))
+      .join("\n\n") +
+    `\n\nBu e-postaları almak istemiyorsanız: ${base}/hesabim/aramalar`;
+  const body = sections
+    .map(
+      (s) => `<h2 style="font-size:15px;margin:18px 0 6px">${esc(s.name)}</h2>
+<table width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e9e5dc">` +
+        s.items
+          .map(
+            (i) => `<tr><td style="padding:8px 0;border-bottom:1px solid #e9e5dc">
+<a href="${esc(`${base}/ilan/${i.id}`)}" style="color:#1b4d9c;font-weight:bold;text-decoration:none">${esc(i.title)}</a><br>
+<span style="font-size:12px;color:#646a74">${esc(i.place)} · ${esc(i.price)}</span></td></tr>`,
+          )
+          .join("") +
+        `</table><p style="margin:6px 0 0;font-size:12px"><a href="${esc(`${base}/ilanlar?${s.query}`)}" style="color:#1b4d9c">Tüm sonuçları gör ›</a></p>`,
+    )
+    .join("");
+  const html = `<!doctype html><html><body style="margin:0;background:#f3f1ec;font-family:Arial,sans-serif;color:#1b2230">
+<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px">
+<table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border:1px solid #d9d5cc">
+<tr><td style="background:#1b2230;padding:14px 20px;color:#f5b400;font-weight:bold;font-size:18px">${SITE_NAME}</td></tr>
+<tr><td style="padding:20px">
+<p style="margin:0;font-size:14px">Merhaba ${esc(name)}, kayıtlı aramalarınıza uyan <strong>${total} yeni ilan</strong> var.</p>
+${body}
+<p style="font-size:12px;color:#6b6f78;margin:24px 0 0">Bu özet günde en fazla bir kez gönderilir. Kapatmak için <a href="${esc(`${base}/hesabim/aramalar`)}" style="color:#6b6f78">kayıtlı aramalar</a> sayfasını kullanın.</p>
+</td></tr></table></td></tr></table></body></html>`;
+  await send(to, `${total} yeni ilan kayıtlı aramalarınıza uyuyor`, text, html);
+}

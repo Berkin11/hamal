@@ -41,7 +41,8 @@ export const getCurrentUser = cache(async () => {
       expiresAt: true,
       user: {
         select: {
-          id: true, name: true, email: true, role: true, isAdmin: true,
+          id: true, name: true, email: true, isAdmin: true,
+          isCompany: true, companyName: true, taxNumber: true, teamSize: true, companyVerifiedAt: true, companyLogoKey: true,
           emailVerifiedAt: true, bannedAt: true, phone: true, city: true, bio: true, createdAt: true,
         },
       },

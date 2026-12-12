@@ -6,9 +6,17 @@ Hamal arayan işverenlerle iş arayan hamalları buluşturan ilan sitesi (sahibi
 
 ## Özellikler
 
-- **İki hesap türü:** Kayıtta *Hamal* veya *İşveren* seçilir.
-  - İşveren → **İş ilanı** ("Hamal aranıyor"): iş tarihi, kaç kişi, kat, asansör, ücret
-  - Hamal → **Hizmet ilanı** ("İş arıyorum"): deneyim, araç, müsaitlik, ücret
+- **Tek hesap, iki ilan türü:** Herkes hem **iş ilanı** ("Eleman aranıyor") hem **hizmet ilanı** ("Hizmet veriyorum") verebilir.
+- **Kategoriler:** Taşıma & Yük ve Usta & Tadilat (boya badana, parke, seramik, duşakabin, tesisat, elektrik…) grupları
+- **İlçe listesi + "Yakınımdaki ilanlar":** 81 il / 973 ilçe; mesafe ilçe merkezine göre hesaplanır (konum verisi GeoNames, CC BY 4.0)
+- **Teklif sistemi:** İş ilanı veren "teklif al" seçerse ustalar fiyat teklifi verir; ilan sahibi karşılaştırıp kabul eder
+- **Anlaşma → iş tamamlandı → puanlama:** Puan yalnızca tamamlanmış işlerden sonra verilebilir; profilde tamamlanan iş sayısı
+- **Firma hesabı:** Firma adı, logo, ekip; vergi no ile yönetici onaylı "Doğrulanmış firma" rozeti (Yönetim → Firma onayları)
+- **Portfolyo:** Profilde en fazla 12 iş fotoğrafı (önce/sonra)
+- **İlan süresi:** 30 gün; "30 gün uzat" ile yenilenir
+- **Kayıtlı arama:** Günlük e-posta özeti + anında telefon bildirimi
+- **PWA:** Ana ekrana eklenebilir; yeni mesaj/teklif/kayıtlı arama için telefon bildirimi (Web Push)
+- **SEO:** /hizmet/[kategori]/[il]/[ilçe] sayfaları, site haritası, robots.txt, JSON-LD; **fiyat rehberi** (/fiyat-rehberi)
 - Ücret tipi: saatlik / günlük / iş başı / pazarlıklı
 - **Arama ve filtre:** tip, kategori, il/ilçe, ücret aralığı, kelime/ilan no, sıralama, sayfalama
 - **İlan detayı:** galeri, bilgi tablosu, görüntülenme sayısı, ilan sahibi kartı, puan
@@ -79,6 +87,13 @@ npm run build
 npm start
 ```
 Vercel'de Build Command: `npm run db:deploy && npm run build`.
+
+### 5b. Bildirim anahtarları ve zamanlanmış görev
+```bash
+npx web-push generate-vapid-keys   # ya da: node -e "console.log(require('web-push').generateVAPIDKeys())"
+```
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (site adresi ya da mailto:)
+- `CRON_SECRET`: uzun rastgele bir değer. `vercel.json` içindeki günlük görev (`/api/cron/daily`) bu şifreyle çağrılır; Supabase'in uyumasını önler, kayıtlı arama özetlerini gönderir, eski kayıtları temizler.
 
 ### 6. Yönetici hesabı
 Siteden normal kayıt olup e-postanızı doğrulayın, sonra:

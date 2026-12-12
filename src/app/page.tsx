@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { CATEGORY_GROUPS } from "@/lib/constants";
-import { listingCardSelect, publicListing } from "@/lib/queries";
+import { listingCardSelect, publicWhere } from "@/lib/queries";
 import { ListingTiles } from "@/components/ListingTable";
 
 export const dynamic = "force-dynamic";
@@ -9,9 +9,9 @@ export const dynamic = "force-dynamic";
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const [counts, jobs, services] = await Promise.all([
-    db.listing.groupBy({ by: ["type", "category"], where: publicListing, _count: true }),
-    db.listing.findMany({ where: { ...publicListing, type: "JOB" }, orderBy: { createdAt: "desc" }, take: 8, select: listingCardSelect }),
-    db.listing.findMany({ where: { ...publicListing, type: "SERVICE" }, orderBy: { createdAt: "desc" }, take: 8, select: listingCardSelect }),
+    db.listing.groupBy({ by: ["type", "category"], where: publicWhere(), _count: true }),
+    db.listing.findMany({ where: { ...publicWhere(), type: "JOB" }, orderBy: { createdAt: "desc" }, take: 8, select: listingCardSelect }),
+    db.listing.findMany({ where: { ...publicWhere(), type: "SERVICE" }, orderBy: { createdAt: "desc" }, take: 8, select: listingCardSelect }),
   ]);
   const count = (type?: "JOB" | "SERVICE", cats?: readonly string[]) =>
     counts.filter((c) => (!type || c.type === type) && (!cats || cats.includes(c.category))).reduce((a, c) => a + c._count, 0);

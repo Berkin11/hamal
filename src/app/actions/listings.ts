@@ -9,7 +9,10 @@ import { rateLimit } from "@/lib/rate-limit";
 import { saveUploadedImage, deleteImage, ImageError } from "@/lib/storage";
 import { listingSchema, fieldErrors, formObject } from "@/lib/validation";
 import { MAX_IMAGES, REPORT_REASONS } from "@/lib/constants";
+import { coordsFor } from "@/lib/locations";
+import { notifySavedSearches } from "@/lib/notify";
 import type { FormState } from "./types";
+import { publicWhere } from "@/lib/queries";
 
 const idSchema = z.coerce.number().int().positive().max(2_000_000_000);
 
@@ -30,9 +33,16 @@ async function storeImages(files: File[]): Promise<{ keys: string[]; error?: str
   }
 }
 
+const LISTING_DAYS = 30;
+const expiry = () => new Date(Date.now() + LISTING_DAYS * 86400_000);
+
 function listingData(d: z.infer<typeof listingSchema>, type: "JOB" | "SERVICE") {
   const isJob = type === "JOB";
+  const pos = coordsFor(d.city, d.district);
   return {
+    lat: pos?.lat ?? null,
+    lng: pos?.lng ?? null,
+    acceptsOffers: isJob ? d.acceptsOffers : false,
     title: d.title,
     description: d.description,
     category: d.category,
@@ -65,16 +75,19 @@ export async function createListingAction(_: FormState, fd: FormData): Promise<F
   const { keys, error } = await storeImages(files);
   if (error) return { fields: { images: error }, values };
 
-  const type = me.role === "EMPLOYER" ? "JOB" : "SERVICE";
+  const type = parsed.data.type;
   const listing = await db.listing.create({
     data: {
       ...listingData(parsed.data, type),
       type,
+      expiresAt: expiry(),
       ownerId: me.id,
       images: { create: keys.map((key, position) => ({ key, position })) },
     },
   });
   revalidatePath("/");
+  // Kayıtlı aramalara anında telefon bildirimi (hata olursa ilan yine yayında kalır)
+  await notifySavedSearches(listing.id).catch((e) => console.error("[notify]", e));
   redirect(`/ilan/${listing.id}?yeni=1`);
 }
 
@@ -86,7 +99,8 @@ export async function updateListingAction(listingId: number, _: FormState, fd: F
 
   const values = formObject(fd);
   if (!(await rateLimit(`listing:update:${me.id}`, 60, 3600))) return { error: "Çok fazla düzenleme. Daha sonra tekrar deneyin.", values };
-  const parsed = listingSchema.safeParse(values);
+  // İlan türü oluşturulduktan sonra değişmez
+  const parsed = listingSchema.safeParse({ ...values, type: listing.type });
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values };
 
   const removeKeys = new Set(fd.getAll("removeImage").map(String));
@@ -119,9 +133,25 @@ export async function setListingStatusAction(fd: FormData) {
   const me = await requireUser();
   const id = idSchema.parse(fd.get("id"));
   const status = z.enum(["ACTIVE", "PASSIVE"]).parse(fd.get("status"));
+  const l = await db.listing.findFirst({ where: { id, ownerId: me.id, status: { not: "REMOVED" } }, select: { expiresAt: true } });
+  if (!l) return;
+  await db.listing.update({
+    where: { id },
+    data: { status, ...(status === "ACTIVE" && l.expiresAt < new Date() ? { expiresAt: expiry() } : {}) },
+  });
+  revalidatePath("/hesabim/ilanlarim");
+  revalidatePath(`/ilan/${id}`);
+}
+
+/** Süresi dolan ya da dolmak üzere olan (son 7 gün) ilanı 30 gün uzatır */
+export async function renewListingAction(fd: FormData) {
+  const me = await requireUser();
+  const id = idSchema.parse(fd.get("id"));
+  if (!(await rateLimit(`listing:renew:${me.id}`, 60, 86400))) return;
+  const soon = new Date(Date.now() + 7 * 86400_000);
   await db.listing.updateMany({
-    where: { id, ownerId: me.id, status: { not: "REMOVED" } },
-    data: { status },
+    where: { id, ownerId: me.id, status: { not: "REMOVED" }, expiresAt: { lt: soon } },
+    data: { expiresAt: expiry(), status: "ACTIVE" },
   });
   revalidatePath("/hesabim/ilanlarim");
   revalidatePath(`/ilan/${id}`);
@@ -146,7 +176,7 @@ export async function toggleFavoriteAction(fd: FormData) {
   if (existing) {
     await db.favorite.delete({ where: { userId_listingId: { userId: me.id, listingId: id } } });
   } else {
-    const listing = await db.listing.findFirst({ where: { id, status: "ACTIVE" }, select: { id: true } });
+    const listing = await db.listing.findFirst({ where: { id, ...publicWhere() }, select: { id: true } });
     if (listing) await db.favorite.create({ data: { userId: me.id, listingId: id } });
   }
   revalidatePath(`/ilan/${id}`);
@@ -160,7 +190,7 @@ export async function revealPhoneAction(listingId: number): Promise<{ phone?: st
   if (!id.success) return { error: "İlan bulunamadı." };
   if (!(await rateLimit(`phone:${me.id}`, 30, 3600))) return { error: "Çok fazla istek. Lütfen daha sonra deneyin." };
   const listing = await db.listing.findFirst({
-    where: { id: id.data, status: "ACTIVE", showPhone: true, owner: { bannedAt: null } },
+    where: { id: id.data, ...publicWhere(), showPhone: true },
     select: { owner: { select: { phone: true } } },
   });
   if (!listing?.owner.phone) return { error: "Bu ilan için telefon numarası paylaşılmıyor." };

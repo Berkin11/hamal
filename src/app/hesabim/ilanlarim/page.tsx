@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { formatPrice, formatShortDate } from "@/lib/format";
-import { setListingStatusAction, deleteListingAction } from "@/app/actions/listings";
+import { daysLeft, formatPrice, formatShortDate } from "@/lib/format";
+import { setListingStatusAction, deleteListingAction, renewListingAction } from "@/app/actions/listings";
 import { SubmitButton, ConfirmSubmit } from "@/components/SubmitButton";
 
 export const metadata = { title: "İlanlarım" };
@@ -15,7 +15,7 @@ export default async function MyListings({ searchParams }: { searchParams: Promi
   const listings = await db.listing.findMany({
     where: { ownerId: me.id },
     orderBy: { createdAt: "desc" },
-    select: { id: true, title: true, status: true, priceType: true, price: true, createdAt: true, viewCount: true, _count: { select: { conversations: true, favorites: true } } },
+    select: { id: true, title: true, status: true, priceType: true, price: true, acceptsOffers: true, createdAt: true, expiresAt: true, viewCount: true, _count: { select: { conversations: true, favorites: true, offers: true } } },
   });
   const active = listings.filter((l) => l.status === "ACTIVE").length;
   const views = listings.reduce((a, l) => a + l.viewCount, 0);
@@ -25,7 +25,7 @@ export default async function MyListings({ searchParams }: { searchParams: Promi
     <>
       {sp.hosgeldin && (
         <div className="alert alert-ok" role="status">
-          Hesabınız doğrulandı, hoş geldiniz {me.name}! {me.role === "EMPLOYER" ? "Usta ya da hamal bulmak için ilk iş ilanınızı verin." : "İş bulmak için hizmet ilanınızı verin ya da iş ilanlarına göz atın."}
+          Hesabınız doğrulandı, hoş geldiniz {me.name}! Usta ya da hamal arıyorsanız iş ilanı, iş arıyorsanız hizmet ilanı verebilirsiniz. Telefon bildirimlerini Hesap ayarları&apos;ndan açabilirsiniz.
         </div>
       )}
       {sp.silindi && <div className="alert alert-ok" role="status">İlan silindi.</div>}
@@ -48,13 +48,22 @@ export default async function MyListings({ searchParams }: { searchParams: Promi
             <tbody>
               {listings.map((l) => (
                 <tr key={l.id}>
-                  <td><Link href={`/ilan/${l.id}`}>{l.title}</Link><div className="small muted num">#{l.id} · {l._count.conversations} konuşma · {l._count.favorites} favori</div></td>
-                  <td className="hide-sm num">{formatPrice(l.priceType, l.price)}</td>
+                  <td><Link href={`/ilan/${l.id}`}>{l.title}</Link><div className="small muted num">#{l.id} · {l._count.conversations} konuşma · {l._count.favorites} favori{l._count.offers ? ` · ${l._count.offers} teklif` : ""}</div></td>
+                  <td className="hide-sm num">{formatPrice(l.priceType, l.price, l.acceptsOffers)}</td>
                   <td className="hide-sm">{formatShortDate(l.createdAt)}</td>
-                  <td><span className={`tag ${STATUS[l.status][1]}`}>{STATUS[l.status][0]}</span></td>
+                  <td>
+                    {l.status === "ACTIVE" && daysLeft(l.expiresAt) <= 0 ? <span className="tag tag-danger">Süresi doldu</span> : <span className={`tag ${STATUS[l.status][1]}`}>{STATUS[l.status][0]}</span>}
+                    {l.status === "ACTIVE" && daysLeft(l.expiresAt) > 0 && <div className="small muted">{daysLeft(l.expiresAt)} gün kaldı</div>}
+                  </td>
                   <td className="hide-sm num">{l.viewCount}</td>
                   <td>
                     <div className="actions">
+                      {l.status !== "REMOVED" && daysLeft(l.expiresAt) <= 7 && (
+                        <form action={renewListingAction}>
+                          <input type="hidden" name="id" value={l.id} />
+                          <SubmitButton className="btn btn-sm btn-primary">30 gün uzat</SubmitButton>
+                        </form>
+                      )}
                       <Link href={`/ilan/${l.id}/duzenle`} className="btn btn-sm">Düzenle</Link>
                       {l.status !== "REMOVED" && (
                         <form action={setListingStatusAction}>

@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CATEGORY_GROUPS, CITIES, PRICE_TYPES, categoryName } from "@/lib/constants";
+import { CATEGORY_GROUPS, PRICE_TYPES, categoryName } from "@/lib/constants";
 import { CategoryOptions } from "@/components/CategoryOptions";
-import { parseSearch, searchListings, searchHref } from "@/lib/queries";
+import { parseSearch, searchListings, searchHref, queryToString } from "@/lib/queries";
+import { getCurrentUser } from "@/lib/auth";
+import { LocationFilter } from "@/components/LocationFilter";
+import { SaveSearchButton } from "@/components/forms/SaveSearchButton";
 import { ListingTable } from "@/components/ListingTable";
 import { Pager } from "@/components/Pager";
 
@@ -17,7 +20,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }): 
 
 export default async function Listings({ searchParams }: { searchParams: SP }) {
   const q = parseSearch(await searchParams);
-  const { total, items, page, pages } = await searchListings(q);
+  const [{ total, items, page, pages, near }, me] = await Promise.all([searchListings(q), getCurrentUser()]);
   const heading = q.tip === "is" ? "İş ilanları" : q.tip === "hamal" ? "Usta & hamal ilanları" : "Tüm ilanlar";
   const grupName = q.grup ? CATEGORY_GROUPS.find((g) => g.id === q.grup)?.name : undefined;
 
@@ -28,6 +31,7 @@ export default async function Listings({ searchParams }: { searchParams: SP }) {
   if (q.ilce) chips.push({ label: q.ilce, href: searchHref(q, { ilce: undefined }) });
   if (q.q) chips.push({ label: `"${q.q}"`, href: searchHref(q, { q: undefined }) });
   if (q.ucret) chips.push({ label: PRICE_TYPES[q.ucret], href: searchHref(q, { ucret: undefined }) });
+  if (near) chips.push({ label: `📍 ${near.km} km içinde`, href: searchHref(q, { yakin: undefined, km: undefined, sirala: undefined }) });
   if (q.min != null || q.max != null) chips.push({ label: `${q.min ?? 0} – ${q.max ?? "∞"} TL`, href: searchHref(q, { min: undefined, max: undefined }) });
 
   return (
@@ -55,15 +59,7 @@ export default async function Listings({ searchParams }: { searchParams: SP }) {
                 <CategoryOptions />
               </select>
             </div>
-            <div className="fgroup">
-              <label htmlFor="f-il">Adres</label>
-              <select id="f-il" name="il" className="select" defaultValue={q.il ?? ""}>
-                <option value="">Tüm iller</option>
-                {CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-              <label htmlFor="f-ilce" className="sr-only">İlçe</label>
-              <input id="f-ilce" name="ilce" className="input" placeholder="İlçe" defaultValue={q.ilce ?? ""} maxLength={40} />
-            </div>
+            <LocationFilter city={q.il} district={q.ilce} near={q.yakin} km={q.km} />
             <div className="fgroup">
               <span className="lbl">Ücret (TL)</span>
               <div className="row2">
@@ -82,6 +78,7 @@ export default async function Listings({ searchParams }: { searchParams: SP }) {
             </div>
             {q.sirala && <input type="hidden" name="sirala" value={q.sirala} />}
             {q.grup && !q.kategori && <input type="hidden" name="grup" value={q.grup} />}
+            {q.yakin && <><input type="hidden" name="yakin" value={q.yakin} /><input type="hidden" name="km" value={q.km ?? 10} /></>}
             <div className="fsubmit">
               <button className="btn btn-dark btn-block" type="submit">Sonuçları göster</button>
               <Link href="/ilanlar" className="small" style={{ textAlign: "center" }}>Filtreleri temizle</Link>
@@ -102,14 +99,19 @@ export default async function Listings({ searchParams }: { searchParams: SP }) {
                 <input key={k} type="hidden" name={k} value={String(v)} />
               ))}
               <label htmlFor="sirala">Sırala</label>
-              <select id="sirala" name="sirala" className="select" style={{ width: "auto" }} defaultValue={q.sirala ?? "yeni"}>
+              <select id="sirala" name="sirala" className="select" style={{ width: "auto" }} defaultValue={q.sirala ?? (near ? "yakin" : "yeni")}>
                 <option value="yeni">En yeni</option>
                 <option value="eski">En eski</option>
                 <option value="ucuz">Ücret (düşükten yükseğe)</option>
                 <option value="pahali">Ücret (yüksekten düşüğe)</option>
+                {near && <option value="yakin">En yakın</option>}
               </select>
               <button className="btn btn-sm" type="submit">Uygula</button>
             </form>
+          </div>
+          <div className="chips" style={{ justifyContent: "space-between", alignItems: "center" }}>
+            <span className="small muted">Yeni ilan çıkınca haber almak ister misiniz?</span>
+            {me ? <SaveSearchButton qs={queryToString(q)} /> : <Link href={`/giris?next=${encodeURIComponent(searchHref(q, {}))}`} className="btn btn-sm">🔔 Bu aramayı kaydet</Link>}
           </div>
           {chips.length > 0 && (
             <div className="chips" aria-label="Uygulanan filtreler">

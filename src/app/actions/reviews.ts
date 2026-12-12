@@ -6,8 +6,8 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { reviewSchema, firstError, formObject } from "@/lib/validation";
+import { pendingReviewJob } from "@/lib/reviews";
 import type { FormState } from "./types";
-import { canReview } from "@/lib/reviews";
 
 export async function saveReviewAction(revieweeId: string, _: FormState, fd: FormData): Promise<FormState> {
   const me = await requireUser();
@@ -15,23 +15,29 @@ export async function saveReviewAction(revieweeId: string, _: FormState, fd: For
   if (!(await rateLimit(`review:${me.id}`, 20, 86400))) return { error: "Günlük değerlendirme sınırına ulaştınız." };
   const parsed = reviewSchema.safeParse(formObject(fd));
   if (!parsed.success) return { error: firstError(parsed.error) };
-  const other = await db.user.findUnique({ where: { id: uid }, select: { id: true, role: true } });
-  if (!other) return { error: "Kullanıcı bulunamadı." };
-  if (!(await canReview(me.id, uid))) {
-    return { error: "Yalnızca karşılıklı mesajlaştığınız kişileri değerlendirebilirsiniz." };
+
+  const job = await pendingReviewJob(me.id, uid);
+  if (job) {
+    await db.review.create({ data: { reviewerId: me.id, revieweeId: uid, engagementId: job.id, ...parsed.data } });
+  } else {
+    // Bekleyen iş yoksa, bu kişiye yaptığı son değerlendirmeyi güncelleyebilir
+    const last = await db.review.findFirst({
+      where: { reviewerId: me.id, revieweeId: uid },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    });
+    if (!last) return { error: "Yalnızca birlikte tamamladığınız işler için değerlendirme yapabilirsiniz." };
+    await db.review.update({ where: { id: last.id }, data: parsed.data });
   }
-  await db.review.upsert({
-    where: { reviewerId_revieweeId: { reviewerId: me.id, revieweeId: uid } },
-    create: { reviewerId: me.id, revieweeId: uid, ...parsed.data },
-    update: parsed.data,
-  });
   revalidatePath(`/kullanici/${uid}`);
   return { ok: "Değerlendirmeniz kaydedildi." };
 }
 
 export async function deleteReviewAction(fd: FormData) {
   const me = await requireUser();
-  const uid = z.string().max(40).parse(fd.get("revieweeId"));
-  await db.review.deleteMany({ where: { reviewerId: me.id, revieweeId: uid } });
-  revalidatePath(`/kullanici/${uid}`);
+  const id = z.string().max(40).parse(fd.get("reviewId"));
+  const r = await db.review.findFirst({ where: { id, reviewerId: me.id }, select: { revieweeId: true } });
+  if (!r) return;
+  await db.review.delete({ where: { id } });
+  revalidatePath(`/kullanici/${r.revieweeId}`);
 }

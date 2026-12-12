@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
-import { logoutAction } from "@/app/actions/auth";
+import { LogoutButton } from "@/components/pwa/LogoutButton";
 
 export async function Footer() {
   const user = await getCurrentUser();
@@ -25,12 +25,11 @@ export async function Footer() {
             <>
               <Link href="/hesabim/ilanlarim">İlanlarım</Link>
               <Link href="/mesajlar">Mesajlarım</Link>
-              <Link href="/hesabim/favoriler">Favorilerim</Link>
+              <Link href="/hesabim/isler">İşlerim</Link>
+              <Link href="/hesabim/aramalar">Kayıtlı aramalar</Link>
               <Link href="/hesabim/ayarlar">Hesap ayarları</Link>
               {user.isAdmin && <Link href="/admin">Yönetim paneli</Link>}
-              <form action={logoutAction}>
-                <button type="submit" className="linkbtn" style={{ color: "#b8bec8", padding: "2px 0", fontSize: 13 }}>Çıkış yap</button>
-              </form>
+              <LogoutButton style={{ color: "#b8bec8", padding: "2px 0", fontSize: 13 }} />
             </>
           ) : (
             <>
@@ -41,12 +40,14 @@ export async function Footer() {
         </div>
         <div>
           <h4>Bilgi</h4>
+          <Link href="/fiyat-rehberi">Fiyat rehberi</Link>
           <Link href="/kurallar">İlan kuralları</Link>
           <Link href="/guvenli-is">Güvenli iş rehberi</Link>
           <Link href="/gizlilik">Gizlilik ve KVKK</Link>
         </div>
       </div>
       <div className="legal">
+        Konum verisi: <a href="https://www.geonames.org/" rel="noopener" style={{ display: "inline" }}>GeoNames</a> (CC BY 4.0).{" "}
         © {new Date().getFullYear()} HamalBul. İlan içeriklerinden ilan sahipleri sorumludur. Ödemeyi iş tamamlanmadan yapmayın.
       </div>
     </footer>

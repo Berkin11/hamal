@@ -10,6 +10,9 @@ const mono = IBM_Plex_Mono({ subsets: ["latin", "latin-ext"], weight: ["500", "6
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
   title: { default: "HamalBul — Hamal, usta ve iş ilanları", template: "%s | HamalBul" },
+  applicationName: "HamalBul",
+  appleWebApp: { capable: true, title: "HamalBul", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
   description: "Ev taşıma, yük indirme, boya badana, parke, seramik, tesisat ve tadilat işleri için usta ya da hamal bul, iş bul. Ücretsiz ilan ver.",
 };
 

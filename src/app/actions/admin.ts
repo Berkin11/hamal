@@ -40,3 +40,15 @@ export async function adminSetUserBan(fd: FormData) {
   ]);
   revalidatePath("/admin", "layout");
 }
+
+export async function adminVerifyCompany(fd: FormData) {
+  await requireAdmin();
+  const userId = z.string().max(40).parse(fd.get("id"));
+  const verify = fd.get("verify") === "1";
+  await db.user.updateMany({
+    where: { id: userId, isCompany: true },
+    data: { companyVerifiedAt: verify ? new Date() : null },
+  });
+  revalidatePath("/admin", "layout");
+  revalidatePath(`/kullanici/${userId}`);
+}

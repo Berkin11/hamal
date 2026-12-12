@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { CATEGORY_SLUGS, CITIES } from "./constants";
+import { isValidDistrict } from "./locations";
+import { isValidTckn, isValidVkn } from "./users";
 
 // Kontrol karakterlerini temizle (satır sonu ve sekme hariç), baştaki/sondaki boşlukları kırp
 const clean = (s: string) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F‪-‮⁦-⁩]/g, "").trim();
@@ -48,7 +50,6 @@ export const phoneSchema = z
 export const citySchema = z.enum(CITIES, { errorMap: () => ({ message: "Geçerli bir il seçin." }) });
 
 export const registerSchema = z.object({
-  role: z.enum(["WORKER", "EMPLOYER"], { errorMap: () => ({ message: "Hamal mı işveren mi olduğunuzu seçin." }) }),
   name: text(3, 60, "Ad soyad"),
   email: emailSchema,
   password: passwordSchema,
@@ -78,6 +79,8 @@ const yesNo = z
 
 export const listingSchema = z
   .object({
+    type: z.enum(["JOB", "SERVICE"], { errorMap: () => ({ message: "İlan türünü seçin." }) }),
+    acceptsOffers: z.string().optional().transform((v) => v === "on"),
     title: text(10, 90, "Başlık"),
     description: text(30, 4000, "Açıklama"),
     category: z.enum(CATEGORY_SLUGS, { errorMap: () => ({ message: "Kategori seçin." }) }),
@@ -101,8 +104,11 @@ export const listingSchema = z
     availability: optionalText(120, "Müsaitlik"),
   })
   .superRefine((v, ctx) => {
-    if (v.priceType !== "NEGOTIABLE" && v.price == null) {
-      ctx.addIssue({ code: "custom", path: ["price"], message: "Ücret girin ya da 'Pazarlıklı' seçin." });
+    if (v.priceType !== "NEGOTIABLE" && v.price == null && !(v.type === "JOB" && v.acceptsOffers)) {
+      ctx.addIssue({ code: "custom", path: ["price"], message: "Ücret girin, 'Pazarlıklı' seçin ya da teklif almayı açın." });
+    }
+    if (v.district && !isValidDistrict(v.city, v.district)) {
+      ctx.addIssue({ code: "custom", path: ["district"], message: "Listeden bir ilçe seçin." });
     }
   });
 
@@ -131,3 +137,27 @@ export function formObject(fd: FormData): Record<string, string> {
   for (const [k, v] of fd.entries()) if (typeof v === "string" && !k.startsWith("$ACTION")) o[k] = v;
   return o;
 }
+
+export const companySchema = z
+  .object({
+    isCompany: z.string().optional().transform((v) => v === "on"),
+    companyName: optionalText(80, "Firma adı"),
+    taxNumber: z.string().optional().transform((v) => (v ?? "").replace(/\D/g, "")),
+    teamSize: z
+      .string()
+      .optional()
+      .transform((v) => (v && v.trim() ? Number(v) : null))
+      .refine((n) => n === null || (Number.isInteger(n) && n >= 1 && n <= 10000), "Ekip büyüklüğü 1–10000 arasında olmalı."),
+  })
+  .superRefine((v, ctx) => {
+    if (!v.isCompany) return;
+    if (!v.companyName || v.companyName.length < 2) ctx.addIssue({ code: "custom", path: ["companyName"], message: "Firma adını girin." });
+    if (v.taxNumber && !(isValidVkn(v.taxNumber) || isValidTckn(v.taxNumber))) {
+      ctx.addIssue({ code: "custom", path: ["taxNumber"], message: "Geçerli bir vergi no (10 hane) ya da T.C. kimlik no (11 hane) girin." });
+    }
+  });
+
+export const offerSchema = z.object({
+  price: z.coerce.number({ invalid_type_error: "Teklif tutarını girin." }).int("Tam sayı girin.").min(1, "Teklif tutarını girin.").max(10_000_000, "Tutar çok yüksek."),
+  note: optionalText(1000, "Not"),
+});

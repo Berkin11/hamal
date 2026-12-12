@@ -104,3 +104,6 @@ export const REPORT_REASONS = [
 export const MAX_IMAGES = 6;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const PAGE_SIZE = 20;
+
+export const MAX_PORTFOLIO = 12;
+export const MAX_SAVED_SEARCHES = 10;

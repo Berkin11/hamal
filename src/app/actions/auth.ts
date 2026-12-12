@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { hashPassword, verifyPassword, burnPasswordCheck, randomToken, sha256 } from "@/lib/crypto";
-import { createSession, destroySession, requireUser, safeNext } from "@/lib/auth";
+import { createSession, destroySession, getCurrentUser, requireUser, safeNext } from "@/lib/auth";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { sendVerificationEmail, sendAlreadyRegisteredEmail, sendPasswordResetEmail } from "@/lib/mail";
 import { deleteImage } from "@/lib/storage";
@@ -66,7 +66,6 @@ export async function registerAction(_: FormState, fd: FormData): Promise<FormSt
       name: d.name,
       phone: d.phone,
       city: d.city,
-      role: d.role,
     },
   });
   const token = await issueToken(user.id, "VERIFY_EMAIL", 24 * 3600_000);
@@ -131,7 +130,13 @@ export async function loginAction(_: FormState, fd: FormData): Promise<FormState
   redirect(safeNext(fd.get("next"), "/"));
 }
 
-export async function logoutAction() {
+export async function logoutAction(fd?: FormData) {
+  // Bu cihazın bildirim aboneliği varsa sil (ortak cihazda başkasının bildirimi görünmesin)
+  const endpoint = fd?.get("pushEndpoint");
+  if (typeof endpoint === "string" && endpoint) {
+    const me = await getCurrentUser();
+    if (me) await db.pushSubscription.deleteMany({ where: { endpoint: endpoint.slice(0, 1000), userId: me.id } });
+  }
   await destroySession();
   redirect("/");
 }
