@@ -1,4 +1,6 @@
 :root {
+  --font-sans: "IBM Plex Sans";
+  --font-mono: "IBM Plex Mono";
   --ink: #18202c;
   --ink-2: #2a3341;
   --ink-3: #3c4657;
