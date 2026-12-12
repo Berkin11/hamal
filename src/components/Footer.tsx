@@ -47,7 +47,9 @@ export async function Footer() {
         </div>
       </div>
       <div className="legal">
-        Konum verisi: <a href="https://www.geonames.org/" rel="noopener" style={{ display: "inline" }}>GeoNames</a> (CC BY 4.0).{" "}
+        Konum verisi: <a href="https://www.geonames.org/" rel="noopener">GeoNames</a> (CC BY 4.0). Fotoğraflar (kırpıldı):{" "}
+        <a href="https://commons.wikimedia.org/wiki/File:Moving-boxes.jpg" rel="noopener">MoveON moving</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr" rel="noopener">CC BY-SA 4.0</a>),{" "}
+        <a href="https://commons.wikimedia.org/wiki/File:Paint_roller_4.jpg" rel="noopener">Michael Cory</a> (<a href="https://creativecommons.org/licenses/by/2.0/deed.tr" rel="noopener">CC BY 2.0</a>), Wikimedia Commons.{" "}
         © {new Date().getFullYear()} HamalBul. İlan içeriklerinden ilan sahipleri sorumludur. Ödemeyi iş tamamlanmadan yapmayın.
       </div>
     </footer>

@@ -38,7 +38,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       <div>
         {sp["hesap-silindi"] && <div className="alert alert-ok" role="status">Hesabınız ve ilanlarınız silindi.</div>}
         <div className="paths">
-          <section className="path job">
+          <section className="path job has-photo">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="path-photo" src="/img/tasima-kolileri.webp" alt="" width={760} height={230} loading="eager" />
             <div className="figure num">{count("JOB")}<small>açık iş</small></div>
             <div>
               <h2>İşin mi var?</h2>
@@ -47,7 +49,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
               <Link href="/ilanlar?tip=hamal" className="btn btn-sm">Ustaları gör</Link>
             </div>
           </section>
-          <section className="path svc">
+          <section className="path svc has-photo">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="path-photo" src="/img/usta-boya-rulosu.webp" alt="" width={760} height={230} loading="eager" />
             <div className="figure num">{count("SERVICE")}<small>usta & hamal</small></div>
             <div>
               <h2>İş mi arıyorsun?</h2>
