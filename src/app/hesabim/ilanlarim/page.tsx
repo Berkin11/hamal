@@ -25,7 +25,7 @@ export default async function MyListings({ searchParams }: { searchParams: Promi
     <>
       {sp.hosgeldin && (
         <div className="alert alert-ok" role="status">
-          Hesabınız doğrulandı, hoş geldiniz {me.name}! {me.role === "EMPLOYER" ? "Hamal aramak için ilk iş ilanınızı verin." : "İş bulmak için hizmet ilanınızı verin ya da iş ilanlarına göz atın."}
+          Hesabınız doğrulandı, hoş geldiniz {me.name}! {me.role === "EMPLOYER" ? "Usta ya da hamal bulmak için ilk iş ilanınızı verin." : "İş bulmak için hizmet ilanınızı verin ya da iş ilanlarına göz atın."}
         </div>
       )}
       {sp.silindi && <div className="alert alert-ok" role="status">İlan silindi.</div>}

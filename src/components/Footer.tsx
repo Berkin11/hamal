@@ -10,13 +10,13 @@ export async function Footer() {
         <div>
           <h4>HamalBul</h4>
           <p style={{ margin: 0, maxWidth: 340 }}>
-            Taşıma, yükleme ve boşaltma işleri için hamal arayan işverenlerle iş arayan hamalları buluşturan ilan sitesi.
+            Taşıma, tadilat ve el işçiliği gerektiren işler için eleman arayanlarla iş arayan usta ve hamalları buluşturan ilan sitesi.
           </p>
         </div>
         <div>
           <h4>İlanlar</h4>
           <Link href="/ilanlar?tip=is">İş ilanları</Link>
-          <Link href="/ilanlar?tip=hamal">Hamal ilanları</Link>
+          <Link href="/ilanlar?tip=hamal">Usta & hamal ilanları</Link>
           <Link href="/ilan/ver">İlan ver</Link>
         </div>
         <div>

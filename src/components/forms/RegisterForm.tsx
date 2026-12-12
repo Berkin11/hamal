@@ -22,11 +22,11 @@ export function RegisterForm() {
         <div className="rolepick">
           <label>
             <input type="radio" name="role" value="WORKER" defaultChecked={v.role === "WORKER"} required />
-            <div className="card"><strong>Hamalım</strong><span>İş arıyorum. Hizmetimi ilan edip iş ilanlarına başvuracağım.</span></div>
+            <div className="card"><strong>Usta / Hamalım</strong><span>İş arıyorum. Hizmetimi (taşıma, boya, tadilat…) ilan edip iş ilanlarına başvuracağım.</span></div>
           </label>
           <label>
             <input type="radio" name="role" value="EMPLOYER" defaultChecked={v.role === "EMPLOYER"} />
-            <div className="card"><strong>İşverenim</strong><span>Hamal arıyorum. İş ilanı verip hamallarla iletişime geçeceğim.</span></div>
+            <div className="card"><strong>İşverenim</strong><span>Usta ya da hamal arıyorum. İş ilanı verip hizmet verenlerle iletişime geçeceğim.</span></div>
           </label>
         </div>
         {f.role && <span className="err" role="alert" style={{ display: "block", marginTop: 6 }}>{f.role}</span>}

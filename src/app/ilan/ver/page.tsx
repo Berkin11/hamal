@@ -14,7 +14,7 @@ export default async function Page() {
       <nav className="crumbs"><Link href="/">Ana sayfa</Link><span aria-hidden>›</span><span>İlan ver</span></nav>
       <div className="box">
         <div className="box-h">
-          <h1 style={{ fontSize: 17 }}>{type === "JOB" ? "Hamal arıyorum — iş ilanı ver" : "İş arıyorum — hizmet ilanı ver"}</h1>
+          <h1 style={{ fontSize: 17 }}>{type === "JOB" ? "Eleman arıyorum — iş ilanı ver" : "İş arıyorum — hizmet ilanı ver"}</h1>
           <TypeTag type={type} />
         </div>
         <div className="box-b" style={{ paddingBottom: 0 }}>

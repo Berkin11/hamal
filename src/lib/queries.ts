@@ -2,7 +2,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "./db";
-import { CATEGORY_SLUGS, CITIES, PAGE_SIZE, TYPE_PARAM } from "./constants";
+import { CATEGORY_GROUPS, CATEGORY_SLUGS, CITIES, GROUP_IDS, PAGE_SIZE, TYPE_PARAM } from "./constants";
 
 export const listingCardSelect = {
   id: true, type: true, title: true, category: true, city: true, district: true,
@@ -21,6 +21,7 @@ const optNum = z.coerce.number().int().min(0).max(1_000_000).optional().catch(un
 export const searchParamsSchema = z.object({
   tip: z.enum(["is", "hamal"]).optional().catch(undefined),
   kategori: z.enum(CATEGORY_SLUGS).optional().catch(undefined),
+  grup: z.enum(GROUP_IDS).optional().catch(undefined),
   il: z.enum(CITIES).optional().catch(undefined),
   ilce: optStr(40),
   q: optStr(80),
@@ -45,6 +46,10 @@ export async function searchListings(q: SearchQuery) {
   const and: Prisma.ListingWhereInput[] = [publicListing];
   if (q.tip) and.push({ type: TYPE_PARAM[q.tip] });
   if (q.kategori) and.push({ category: q.kategori });
+  else if (q.grup) {
+    const g = CATEGORY_GROUPS.find((x) => x.id === q.grup)!;
+    and.push({ category: { in: g.items.map((c) => c.slug) } });
+  }
   if (q.il) and.push({ city: q.il });
   if (q.ilce) and.push({ district: { contains: q.ilce.trim(), mode: "insensitive" } });
   if (q.ucret) and.push({ priceType: q.ucret });

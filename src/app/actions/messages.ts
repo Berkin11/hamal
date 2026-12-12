@@ -29,7 +29,7 @@ export async function startConversationAction(listingId: number, _: FormState, f
   // Hamal ilanlarıyla işverenler, iş ilanlarıyla hamallar iletişime geçer
   const allowedRole = listing.type === "JOB" ? "WORKER" : "EMPLOYER";
   if (me.role !== allowedRole) {
-    return { error: listing.type === "JOB" ? "İş ilanlarına yalnızca hamal hesapları mesaj gönderebilir." : "Hamal ilanlarına yalnızca işveren hesapları mesaj gönderebilir." };
+    return { error: listing.type === "JOB" ? "İş ilanlarına yalnızca usta / hamal hesapları mesaj gönderebilir." : "Hizmet ilanlarına yalnızca işveren hesapları mesaj gönderebilir." };
   }
   if (!(await messageLimits(me.id))) return { error: "Çok hızlı mesaj gönderiyorsunuz. Biraz bekleyin." };
   if (!(await rateLimit(`conv:new:${me.id}`, 40, 86400))) return { error: "Bugün çok fazla yeni konuşma başlattınız." };

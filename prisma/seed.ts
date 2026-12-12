@@ -69,6 +69,18 @@ async function main() {
     { owner: e2.id, type: "JOB", title: "Fabrikada üretim hattı besleme ve palet taşıma", category: "fabrika-uretim", city: "Kocaeli", district: "Çayırova", priceType: "DAILY", price: 1700, ago: 6, workersNeeded: 3,
       description: "Plastik enjeksiyon fabrikasında hammadde çuvallarının (25 kg) hatta taşınması ve mamul paletlerin depoya alınması. Vardiyalı çalışma." },
 
+    { owner: e3.id, type: "JOB", title: "Yenimahalle'de 3+1 daire komple boya badana", category: "boya-badana", city: "Ankara", district: "Yenimahalle", priceType: "PER_JOB", price: 18000, ago: 0.4, workersNeeded: 2, floor: 5, hasElevator: true, workDate: 6,
+      description: "3+1, yaklaşık 120 m² daire. Tavanlar dahil tüm odalar silikonlu iç cephe boyası ile boyanacak, iki kat. Malzemeyi ben alacağım, ustanın marka önerisi olursa memnun olurum. Eşyalar odanın ortasında örtülü olacak." },
+    { owner: e1.id, type: "JOB", title: "Banyoya duşakabin montajı ve silikon yenileme", category: "dusakabin", city: "İstanbul", district: "Ataşehir", priceType: "PER_JOB", price: 2500, ago: 0.9, workersNeeded: 1,
+      description: "90x90 köşe duşakabin (kutusunda, satın alındı) monte edilecek. Ayrıca küvet kenarındaki eski silikonlar sökülüp yenilenecek. Hafta içi akşam ya da cumartesi uygun." },
+    { owner: e3.id, type: "JOB", title: "Salon ve koridora laminat parke döşenecek (45 m²)", category: "parke-dosama", city: "Ankara", district: "Etimesgut", priceType: "PER_JOB", price: 9000, ago: 1.6, workersNeeded: 2,
+      description: "Eski halıfleks sökülecek, şilte serilip 8 mm laminat parke döşenecek, süpürgelikler takılacak. Parke ve süpürgelik hazır." },
+    { owner: w2.id, type: "SERVICE", title: "Boya badana, alçı ve saten işleri — 15 yıllık usta", category: "boya-badana", city: "İzmir", district: "Buca", priceType: "DAILY", price: 3500, ago: 0.6, experience: 15, hasVehicle: true, availability: "Hafta içi ve cumartesi", showPhone: true,
+      description: "İç cephe boya, saten alçı, tavan ve kartonpiyer işleri yapıyorum. Temiz çalışırım, eşyaları örterim, iş bitince temizlik yaparım. Ücretsiz keşfe gelirim." },
+    { owner: w3.id, type: "SERVICE", title: "Seramik, fayans ve banyo yenileme ustası", category: "seramik-fayans", city: "Ankara", district: "Çankaya", priceType: "NEGOTIABLE", ago: 2.8, experience: 9, hasVehicle: false,
+      description: "Banyo ve mutfak seramik, fayans, granit döşeme. Kırım ve moloz atımı dahil anahtar teslim banyo yenileme yapıyoruz. Fiyat m² ve malzemeye göre değişir." },
+    { owner: w4.id, type: "SERVICE", title: "Sıhhi tesisat ve kombi bakım — acil servis", category: "sihhi-tesisat", city: "Bursa", district: "Nilüfer", priceType: "PER_JOB", price: 750, ago: 3.2, experience: 11, hasVehicle: true, availability: "7/24 acil",
+      description: "Su kaçağı tespiti, musluk/batarya değişimi, gider açma, petek temizliği ve kombi bakımı. Fiyat standart servis ücretidir, parça hariç." },
     { owner: w1.id, type: "SERVICE", title: "Tecrübeli 4 kişilik ekip — ev ve ofis taşıma, piyano", category: "ev-tasima", city: "İstanbul", district: "Avrupa Yakası", priceType: "DAILY", price: 2200, ago: 0.3, experience: 12, hasVehicle: false, availability: "Her gün, hafta sonu dahil", showPhone: true,
       description: "12 yıllık tecrübemle ev, ofis taşıma ve ağır eşya işleri yapıyorum. 4 kişilik ekibimle birlikte çalışıyorum.\n\n- Piyano, çelik kasa, büyük beyaz eşya\n- Mobilya söküm ve kurulum\n- Kayış, battaniye ve el arabası ekipmanımız var\n\nFiyat kişi başı günlüktür. Kısa işler için saatlik de çalışırız." },
     { owner: w2.id, type: "SERVICE", title: "İzmir'de günlük hamallık — yükleme boşaltma", category: "yuk-indirme-bindirme", city: "İzmir", district: "Bornova", priceType: "HOURLY", price: 300, ago: 0.8, experience: 5, hasVehicle: false, availability: "Hafta içi 07:00–19:00", showPhone: true,
@@ -102,6 +114,10 @@ async function main() {
 
   // Örnek konuşma ve değerlendirme
   const job = await db.listing.findFirstOrThrow({ where: { ownerId: e1.id, type: "JOB" }, orderBy: { createdAt: "desc" } });
+  if (await db.conversation.findFirst({ where: { starterId: w1.id, ownerId: e1.id } })) {
+    console.log(`Örnek veri eklendi. Tüm demo hesapların şifresi: ${PW}`);
+    return;
+  }
   const conv = await db.conversation.create({
     data: { listingId: job.id, starterId: w1.id, ownerId: e1.id, lastMessageAt: new Date(), starterReadAt: new Date() },
   });
@@ -112,8 +128,13 @@ async function main() {
       { conversationId: conv.id, senderId: w1.id, body: "Olur, 07:45'te orada oluruz.", createdAt: new Date(Date.now() - 600_000) },
     ],
   });
-  await db.review.create({ data: { reviewerId: e1.id, revieweeId: w1.id, rating: 5, comment: "Zamanında geldiler, hiçbir eşyaya zarar vermeden işi bitirdiler. Tavsiye ederim." } });
-  await db.review.create({ data: { reviewerId: w1.id, revieweeId: e1.id, rating: 4, comment: "Ödeme iş bitiminde eksiksiz yapıldı." } });
+  await db.review.createMany({
+    data: [
+      { reviewerId: e1.id, revieweeId: w1.id, rating: 5, comment: "Zamanında geldiler, hiçbir eşyaya zarar vermeden işi bitirdiler. Tavsiye ederim." },
+      { reviewerId: w1.id, revieweeId: e1.id, rating: 4, comment: "Ödeme iş bitiminde eksiksiz yapıldı." },
+    ],
+    skipDuplicates: true,
+  });
   void admin;
   console.log(`Örnek veri eklendi. Tüm demo hesapların şifresi: ${PW}`);
 }

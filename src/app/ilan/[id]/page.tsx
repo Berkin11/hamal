@@ -68,7 +68,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pa
   ];
   if (isJob) {
     if (l.workDate) facts.push(["İş tarihi", formatWorkDate(l.workDate)]);
-    if (l.workersNeeded) facts.push(["Gereken kişi", `${l.workersNeeded} hamal`]);
+    if (l.workersNeeded) facts.push(["Gereken kişi", `${l.workersNeeded} kişi`]);
     if (l.floor != null) facts.push(["Kat", l.floor === 0 ? "Zemin" : l.floor < 0 ? `Bodrum (${l.floor})` : `${l.floor}. kat`]);
     const el = yn(l.hasElevator, "Var", "Yok");
     if (el) facts.push(["Asansör", el]);
@@ -84,7 +84,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pa
     <div className="wrap page">
       <nav className="crumbs" aria-label="Konum">
         <Link href="/">Ana sayfa</Link><span aria-hidden>›</span>
-        <Link href={`/ilanlar?tip=${isJob ? "is" : "hamal"}`}>{isJob ? "İş ilanları" : "Hamal ilanları"}</Link><span aria-hidden>›</span>
+        <Link href={`/ilanlar?tip=${isJob ? "is" : "hamal"}`}>{isJob ? "İş ilanları" : "Usta & hamal ilanları"}</Link><span aria-hidden>›</span>
         <Link href={`/ilanlar?tip=${isJob ? "is" : "hamal"}&kategori=${l.category}`}>{categoryName(l.category)}</Link><span aria-hidden>›</span>
         <Link href={`/ilanlar?tip=${isJob ? "is" : "hamal"}&il=${encodeURIComponent(l.city)}`}>{l.city}</Link>
       </nav>
@@ -179,7 +179,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pa
                   <MessageBox listingId={l.id} placeholder={isJob ? "Merhaba, bu iş için müsaitim. Detayları konuşabilir miyiz?" : "Merhaba, şu tarihte bir işim var, müsait misiniz?"} />
                 ) : (
                   <p className="small muted" style={{ margin: 0 }}>
-                    {isJob ? "İş ilanlarına yalnızca hamal hesapları mesaj gönderebilir." : "Hamal ilanlarına yalnızca işveren hesapları mesaj gönderebilir."}
+                    {isJob ? "İş ilanlarına yalnızca usta / hamal hesapları mesaj gönderebilir." : "Hizmet ilanlarına yalnızca işveren hesapları mesaj gönderebilir."}
                   </p>
                 )}
               </div>

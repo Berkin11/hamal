@@ -61,7 +61,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   flex: 1; min-width: 0; height: 36px; border: 0; padding: 0 12px; border-radius: var(--radius) 0 0 var(--radius);
   background: #fff; color: var(--ink);
 }
-.search select { height: 36px; border: 0; border-left: 1px solid var(--line); padding: 0 8px; background: #f6f4ef; color: var(--ink); }
+.search select { min-width: 0; max-width: 40%; height: 36px; border: 0; border-left: 1px solid var(--line); padding: 0 8px; background: #f6f4ef; color: var(--ink); }
 .search button { height: 36px; border: 0; padding: 0 14px; background: var(--ink-3); color: #fff; border-radius: 0 var(--radius) var(--radius) 0; cursor: pointer; }
 .search button:hover { background: var(--ink-2); }
 .userbar { margin-left: auto; display: flex; align-items: center; gap: 16px; white-space: nowrap; }

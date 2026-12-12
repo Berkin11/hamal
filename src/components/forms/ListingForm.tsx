@@ -4,7 +4,8 @@ import { useActionState, useState } from "react";
 import { Field, FormAlert } from "@/components/Field";
 import { SubmitButton } from "@/components/SubmitButton";
 import { resizeInputImages } from "@/components/resizeImages";
-import { CATEGORIES, CITIES, MAX_IMAGES, PRICE_TYPES } from "@/lib/constants";
+import { CITIES, MAX_IMAGES, PRICE_TYPES } from "@/lib/constants";
+import { CategoryOptions } from "@/components/CategoryOptions";
 import type { FormState } from "@/app/actions/types";
 
 type Props = {
@@ -44,13 +45,13 @@ export function ListingForm({ type, action, initial = {}, existingImages = [], h
 
       <div className="form-grid">
         <Field label="İlan başlığı" htmlFor="title" error={f.title} required className="full"
-          hint={isJob ? "örn. Kadıköy'de 3+1 ev eşyası taşımak için 3 hamal aranıyor" : "örn. Tecrübeli hamal — ev/ofis taşıma, Avrupa yakası"}>
+          hint={isJob ? "örn. Kadıköy'de 3+1 daire boya badana yaptırılacak" : "örn. 15 yıllık boya ustası — iç/dış cephe, Avrupa yakası"}>
           <input id="title" name="title" className="input" maxLength={90} defaultValue={v.title} {...inv("title")} />
         </Field>
         <Field label="Kategori" htmlFor="category" error={f.category} required>
           <select id="category" name="category" className="select" defaultValue={v.category ?? ""} {...inv("category")}>
             <option value="" disabled>Seçin</option>
-            {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+            <CategoryOptions />
           </select>
         </Field>
         <div />
@@ -96,7 +97,7 @@ export function ListingForm({ type, action, initial = {}, existingImages = [], h
               <Field label="İş tarihi" htmlFor="workDate" error={f.workDate} hint="Belli değilse boş bırakın.">
                 <input id="workDate" name="workDate" type="date" className="input" defaultValue={v.workDate} {...inv("workDate")} />
               </Field>
-              <Field label="Kaç hamal gerekli?" htmlFor="workersNeeded" error={f.workersNeeded}>
+              <Field label="Kaç kişi gerekli?" htmlFor="workersNeeded" error={f.workersNeeded}>
                 <input id="workersNeeded" name="workersNeeded" type="number" min={1} max={100} className="input num" defaultValue={v.workersNeeded} {...inv("workersNeeded")} />
               </Field>
               <Field label="Kat" htmlFor="floor" error={f.floor} hint="Zemin için 0, bodrum için -1">
@@ -130,7 +131,7 @@ export function ListingForm({ type, action, initial = {}, existingImages = [], h
             </>
           )}
           <Field label="Açıklama" htmlFor="description" error={f.description} required className="full"
-            hint={`${desc.length}/4000 — ${isJob ? "Yükün ne olduğu, ağır parçalar, adres detayı (tam adres yazmayın), çalışma saatleri…" : "Hangi işleri yaptığınız, ekip olup olmadığınız, çalıştığınız bölgeler…"}`}>
+            hint={`${desc.length}/4000 — ${isJob ? "İşin kapsamı (m², oda sayısı, ağır parçalar), malzemeyi kimin alacağı, ilçe (tam adres yazmayın), çalışma saatleri…" : "Hangi işleri yaptığınız, malzeme temin edip etmediğiniz, ekip olup olmadığınız, çalıştığınız bölgeler…"}`}>
             <textarea id="description" name="description" className="textarea" rows={8} maxLength={4000}
               value={desc} onChange={(e) => setDesc(e.target.value)} {...inv("description")} />
           </Field>

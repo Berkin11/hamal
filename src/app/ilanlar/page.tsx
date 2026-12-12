@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CATEGORIES, CITIES, PRICE_TYPES, categoryName } from "@/lib/constants";
+import { CATEGORY_GROUPS, CITIES, PRICE_TYPES, categoryName } from "@/lib/constants";
+import { CategoryOptions } from "@/components/CategoryOptions";
 import { parseSearch, searchListings, searchHref } from "@/lib/queries";
 import { ListingTable } from "@/components/ListingTable";
 import { Pager } from "@/components/Pager";
@@ -9,17 +10,20 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata({ searchParams }: { searchParams: SP }): Promise<Metadata> {
   const q = parseSearch(await searchParams);
-  const parts = [q.kategori ? categoryName(q.kategori) : null, q.il, q.tip === "is" ? "İş İlanları" : q.tip === "hamal" ? "Hamal İlanları" : "Tüm İlanlar"];
+  const grup = q.grup ? CATEGORY_GROUPS.find((g) => g.id === q.grup)?.name : null;
+  const parts = [q.kategori ? categoryName(q.kategori) : grup, q.il, q.tip === "is" ? "İş İlanları" : q.tip === "hamal" ? "Usta & Hamal İlanları" : "Tüm İlanlar"];
   return { title: parts.filter(Boolean).join(" · ") };
 }
 
 export default async function Listings({ searchParams }: { searchParams: SP }) {
   const q = parseSearch(await searchParams);
   const { total, items, page, pages } = await searchListings(q);
-  const heading = q.tip === "is" ? "İş ilanları" : q.tip === "hamal" ? "Hamal ilanları" : "Tüm ilanlar";
+  const heading = q.tip === "is" ? "İş ilanları" : q.tip === "hamal" ? "Usta & hamal ilanları" : "Tüm ilanlar";
+  const grupName = q.grup ? CATEGORY_GROUPS.find((g) => g.id === q.grup)?.name : undefined;
 
   const chips: { label: string; href: string }[] = [];
   if (q.kategori) chips.push({ label: categoryName(q.kategori), href: searchHref(q, { kategori: undefined }) });
+  else if (grupName) chips.push({ label: grupName, href: searchHref(q, { grup: undefined }) });
   if (q.il) chips.push({ label: q.il, href: searchHref(q, { il: undefined, ilce: undefined }) });
   if (q.ilce) chips.push({ label: q.ilce, href: searchHref(q, { ilce: undefined }) });
   if (q.q) chips.push({ label: `"${q.q}"`, href: searchHref(q, { q: undefined }) });
@@ -31,7 +35,7 @@ export default async function Listings({ searchParams }: { searchParams: SP }) {
       <nav className="crumbs" aria-label="Konum">
         <Link href="/">Ana sayfa</Link><span aria-hidden>›</span>
         <Link href={searchHref({}, { tip: q.tip })}>{heading}</Link>
-        {q.kategori && <><span aria-hidden>›</span><span>{categoryName(q.kategori)}</span></>}
+        {(q.kategori || grupName) && <><span aria-hidden>›</span><span>{q.kategori ? categoryName(q.kategori) : grupName}</span></>}
       </nav>
       <div className="results">
         <aside className="box filters" aria-label="Filtreler">
@@ -40,7 +44,7 @@ export default async function Listings({ searchParams }: { searchParams: SP }) {
           <form action="/ilanlar">
             <div className="fgroup">
               <span className="lbl">İlan tipi</span>
-              {[["", "Tümü"], ["is", "İş ilanları (hamal aranıyor)"], ["hamal", "Hamal ilanları (iş arıyor)"]].map(([v, l]) => (
+              {[["", "Tümü"], ["is", "İş ilanları (eleman aranıyor)"], ["hamal", "Usta & hamal ilanları (hizmet veren)"]].map(([v, l]) => (
                 <label key={v} className="radio"><input type="radio" name="tip" value={v} defaultChecked={(q.tip ?? "") === v} /> {l}</label>
               ))}
             </div>
@@ -48,7 +52,7 @@ export default async function Listings({ searchParams }: { searchParams: SP }) {
               <label htmlFor="f-kat">Kategori</label>
               <select id="f-kat" name="kategori" className="select" defaultValue={q.kategori ?? ""}>
                 <option value="">Tüm kategoriler</option>
-                {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+                <CategoryOptions />
               </select>
             </div>
             <div className="fgroup">
@@ -77,6 +81,7 @@ export default async function Listings({ searchParams }: { searchParams: SP }) {
               <input id="f-q" name="q" className="input" defaultValue={q.q ?? ""} maxLength={80} placeholder="örn. piyano, 3. kat" />
             </div>
             {q.sirala && <input type="hidden" name="sirala" value={q.sirala} />}
+            {q.grup && !q.kategori && <input type="hidden" name="grup" value={q.grup} />}
             <div className="fsubmit">
               <button className="btn btn-dark btn-block" type="submit">Sonuçları göster</button>
               <Link href="/ilanlar" className="small" style={{ textAlign: "center" }}>Filtreleri temizle</Link>
@@ -88,7 +93,7 @@ export default async function Listings({ searchParams }: { searchParams: SP }) {
           <div className="typetabs">
             <Link href={searchHref(q, { tip: undefined })} className={`all ${!q.tip ? "on" : ""}`}>Tümü</Link>
             <Link href={searchHref(q, { tip: "is" })} className={`job ${q.tip === "is" ? "on" : ""}`}>İş ilanları</Link>
-            <Link href={searchHref(q, { tip: "hamal" })} className={`svc ${q.tip === "hamal" ? "on" : ""}`}>Hamal ilanları</Link>
+            <Link href={searchHref(q, { tip: "hamal" })} className={`svc ${q.tip === "hamal" ? "on" : ""}`}>Usta & hamal ilanları</Link>
           </div>
           <div className="rhead">
             <h1>{heading} <span>· {total.toLocaleString("tr-TR")} ilan</span></h1>

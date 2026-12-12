@@ -26,7 +26,7 @@ export async function Header() {
             <select id="ht" name="tip" defaultValue="">
               <option value="">Tüm ilanlar</option>
               <option value="is">İş ilanları</option>
-              <option value="hamal">Hamal ilanları</option>
+              <option value="hamal">Usta & hamal</option>
             </select>
             <button type="submit">Ara</button>
           </form>
