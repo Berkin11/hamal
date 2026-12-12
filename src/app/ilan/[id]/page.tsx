@@ -181,7 +181,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pa
 
         <div className="ad-grid">
           <div className="gallery-wrap" style={{ minWidth: 0 }}>
-            {imgs.length ? <Gallery title={l.title} images={imgs} /> : <ListingThumb alt="" label={categoryName(l.category)} />}
+            {imgs.length ? <Gallery title={l.title} images={imgs} /> : <ListingThumb alt="" category={l.category} />}
           </div>
 
           <div>

@@ -5,7 +5,8 @@ import { publicWhere } from "@/lib/queries";
 import { slugify } from "@/lib/locations";
 import { siteUrl } from "@/lib/seo";
 
-export const revalidate = 3600;
+// Derleme sırasında veritabanına bağlanmasın diye istek anında üretilir
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();

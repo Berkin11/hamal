@@ -42,7 +42,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
       <nav className="crumbs"><Link href="/mesajlar">Mesajlarım</Link><span aria-hidden>›</span><span>{displayName(other)}</span></nav>
       <div className="box thread">
         <div className="thread-head">
-          <ListingThumb imageKey={c.listing.images[0]?.key} alt="" label={categoryName(c.listing.category)} />
+          <ListingThumb imageKey={c.listing.images[0]?.key} alt="" category={c.listing.category} />
           <div style={{ minWidth: 0, flex: 1 }}>
             <div>
               <Link href={`/kullanici/${other.id}`}><strong>{displayName(other)}</strong></Link>{" "}

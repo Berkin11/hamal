@@ -37,7 +37,7 @@ export default async function Inbox() {
           const unread = !!last && last.senderId !== me.id && (!readAt || last.createdAt > readAt);
           return (
             <Link key={c.id} href={`/mesajlar/${c.id}`} className={`conv ${unread ? "unread" : ""}`}>
-              <ListingThumb imageKey={c.listing.images[0]?.key} alt="" label={categoryName(c.listing.category)} />
+              <ListingThumb imageKey={c.listing.images[0]?.key} alt="" category={c.listing.category} />
               <div style={{ minWidth: 0 }}>
                 <div className="who">{other}{unread && <span className="sr-only"> (okunmamış)</span>}</div>
                 <div className="sub">#{c.listing.id} · {c.listing.title}</div>

@@ -1,11 +1,8 @@
 import type { Metadata, Viewport } from "next";
 // Fontlar projeyle birlikte paketlenir (derleme sırasında Google'a bağlanılmaz)
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/500.css";
-import "@fontsource/ibm-plex-sans/600.css";
-import "@fontsource/ibm-plex-sans/700.css";
-import "@fontsource/ibm-plex-mono/500.css";
-import "@fontsource/ibm-plex-mono/600.css";
+import "@fontsource-variable/red-hat-display/wght.css";
+import "@fontsource-variable/red-hat-text/wght.css";
+import "@fontsource-variable/red-hat-mono/wght.css";
 import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -20,7 +17,15 @@ export const metadata: Metadata = {
   description: "Ev taşıma, yük indirme, boya badana, parke, seramik, tesisat ve tadilat işleri için usta ya da hamal bul, iş bul. Ücretsiz ilan ver.",
 };
 
-export const viewport: Viewport = { themeColor: "#18202c", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#1b1916" },
+  ],
+  colorScheme: "light dark",
+  width: "device-width",
+  initialScale: 1,
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

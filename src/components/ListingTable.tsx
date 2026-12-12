@@ -22,7 +22,7 @@ export function ListingTable({ items, showType = true }: { items: ListingCard[];
           <tr key={l.id}>
             <td className="c-img">
               <Link href={`/ilan/${l.id}`} tabIndex={-1} aria-hidden="true">
-                <ListingThumb imageKey={l.images[0]?.key} alt="" label={categoryName(l.category)} />
+                <ListingThumb imageKey={l.images[0]?.key} alt="" category={l.category} />
               </Link>
             </td>
             <td className="c-title">
@@ -51,7 +51,7 @@ export function ListingTiles({ items }: { items: ListingCard[] }) {
     <div className="tiles">
       {items.map((l) => (
         <Link key={l.id} href={`/ilan/${l.id}`} className="tile">
-          <ListingThumb imageKey={l.images[0]?.key} alt="" label={categoryName(l.category)} />
+          <ListingThumb imageKey={l.images[0]?.key} alt="" category={l.category} />
           <span className="tile-t">{l.title}</span>
           <span className="tile-p num">{formatPrice(l.priceType, l.price, l.acceptsOffers)}</span>
           <span className="tile-m">{l.city}{l.district ? ` / ${l.district}` : ""}</span>

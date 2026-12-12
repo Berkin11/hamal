@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/?kaynak=uygulama",
     scope: "/",
     display: "standalone",
-    background_color: "#f2f0ea",
-    theme_color: "#18202c",
+    background_color: "#f5f3ef",
+    theme_color: "#cf4520",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },

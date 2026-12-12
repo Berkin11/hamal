@@ -29,7 +29,7 @@ export async function Footer() {
               <Link href="/hesabim/aramalar">Kayıtlı aramalar</Link>
               <Link href="/hesabim/ayarlar">Hesap ayarları</Link>
               {user.isAdmin && <Link href="/admin">Yönetim paneli</Link>}
-              <LogoutButton style={{ color: "#b8bec8", padding: "2px 0", fontSize: 13 }} />
+              <LogoutButton className="linkbtn" style={{ fontSize: 13.5, padding: "3px 0" }} />
             </>
           ) : (
             <>
