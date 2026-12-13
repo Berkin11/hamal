@@ -332,3 +332,18 @@ model PushSubscription {
 
   @@index([userId])
 }
+
+/// Yönetici işlem kaydı (kim, neyi, ne zaman yaptı)
+model AdminLog {
+  id         String   @id @default(cuid())
+  adminId    String?
+  adminName  String
+  action     String // ör. listing.remove, user.ban, user.update
+  targetType String // listing | user | report
+  targetId   String
+  detail     String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
+}

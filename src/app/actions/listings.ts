@@ -95,7 +95,8 @@ export async function updateListingAction(listingId: number, _: FormState, fd: F
   const me = await requireUser();
   const id = idSchema.parse(listingId);
   const listing = await db.listing.findUnique({ where: { id }, include: { images: true } });
-  if (!listing || listing.ownerId !== me.id) return { error: "İlan bulunamadı." };
+  const asAdmin = !!listing && listing.ownerId !== me.id && me.isAdmin;
+  if (!listing || (listing.ownerId !== me.id && !asAdmin)) return { error: "İlan bulunamadı." };
 
   const values = formObject(fd);
   if (!(await rateLimit(`listing:update:${me.id}`, 60, 3600))) return { error: "Çok fazla düzenleme. Daha sonra tekrar deneyin.", values };
@@ -125,6 +126,11 @@ export async function updateListingAction(listingId: number, _: FormState, fd: F
     }),
   ]);
   await Promise.all(toRemove.map((i) => deleteImage(i.key)));
+  if (asAdmin) {
+    await db.adminLog
+      .create({ data: { adminId: me.id, adminName: me.name, action: "listing.edit", targetType: "listing", targetId: String(id), detail: parsed.data.title } })
+      .catch(() => {});
+  }
   revalidatePath(`/ilan/${id}`);
   redirect(`/ilan/${id}?guncellendi=1`);
 }

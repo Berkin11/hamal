@@ -6,6 +6,7 @@ import "@fontsource-variable/red-hat-mono/wght.css";
 import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { ChatDock } from "@/components/ChatDock";
 
 
 export const metadata: Metadata = {
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Header />
         <main id="icerik">{children}</main>
         <Footer />
+        <ChatDock />
       </body>
     </html>
   );

@@ -12,7 +12,7 @@ import { accountKind, displayName, publicUserSelect } from "@/lib/users";
 import { jsonLd, listingJsonLd, siteUrl } from "@/lib/seo";
 import { slugify } from "@/lib/locations";
 import { toggleFavoriteAction, setListingStatusAction, renewListingAction } from "@/app/actions/listings";
-import { adminSetListingStatus } from "@/app/actions/admin";
+import { adminSetListingStatus, adminExtendListing, adminDeleteListing } from "@/app/actions/admin";
 import { withdrawOfferAction } from "@/app/actions/jobs";
 import { Gallery } from "@/components/Gallery";
 import { TypeTag } from "@/components/TypeTag";
@@ -20,7 +20,7 @@ import { Stars } from "@/components/Stars";
 import { Avatar } from "@/components/Avatar";
 import { ListingThumb } from "@/components/ListingThumb";
 import { MessageBox, PhoneReveal, ReportForm } from "@/components/ListingActions";
-import { SubmitButton } from "@/components/SubmitButton";
+import { SubmitButton, ConfirmSubmit } from "@/components/SubmitButton";
 import { OfferForm } from "@/components/OfferForm";
 import { OffersPanel } from "@/components/OffersPanel";
 import { PriceHint } from "@/components/PriceHint";
@@ -175,6 +175,20 @@ export default async function ListingPage({ params, searchParams }: { params: Pa
                 <input type="hidden" name="status" value={l.status === "REMOVED" ? "ACTIVE" : "REMOVED"} />
                 <SubmitButton className="btn btn-sm btn-danger">{l.status === "REMOVED" ? "Yönetici: yayına al" : "Yönetici: kaldır"}</SubmitButton>
               </form>
+            )}
+            {me?.isAdmin && (
+              <>
+                {!isOwner && <Link href={`/ilan/${l.id}/duzenle`} className="btn btn-sm">Yönetici: düzenle</Link>}
+                <form action={adminExtendListing}>
+                  <input type="hidden" name="id" value={l.id} />
+                  <SubmitButton className="btn btn-sm">Yönetici: +30 gün</SubmitButton>
+                </form>
+                <form action={adminDeleteListing}>
+                  <input type="hidden" name="id" value={l.id} />
+                  <input type="hidden" name="back" value="listing" />
+                  <ConfirmSubmit message="Yönetici: kalıcı sil" confirmLabel="Kalıcı silinsin mi?">Yönetici: kalıcı sil</ConfirmSubmit>
+                </form>
+              </>
             )}
           </div>
         </header>
